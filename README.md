@@ -5,14 +5,13 @@ A btop-like tiled system monitor for your terminal, built with TypeScript, Ink, 
 ![qtop screenshot](docs/screenshot.png)
 
 ## Tiles
-- **CPU** — overall load, busy-core summary, per-core bars
+- **CPU** — overall load, animated 3-D wave history, per-core bars
 - **GPU** — live utilization (macOS via `ioreg`, NVIDIA via `nvidia-smi`), VRAM when available
 - **Memory** — RAM + swap usage
-- **Network** — download/upload rates with auto-scaling sparklines
+- **Network** — download/upload rates with auto-scaling 3-D waves
 
-GPU/Network histories render as simple single-line sparklines; usage
-bars are static blocks. No animations, no colour themes — plain terminal
-colours throughout.
+CPU/GPU/Network histories render as moving 3-D wave bars: solid front bars
+with a rippling back wall for depth, animated ~8×/s (frozen while paused).
 - **Disk** — root filesystem usage + read/write throughput
 - **Processes** — top processes by CPU
 
@@ -38,9 +37,26 @@ npm install
 npm run dev
 ```
 
+## Themes
+Three built-in themes: `color` (default, btop-like colours and block glyphs),
+`white` and `dark` (one-colour, ASCII-only retro look). Pick one at launch:
+```sh
+qtop --theme=dark      # or: qtop --theme dark / qtop -t dark
+QTOP_THEME=white qtop
+```
+Press `t` at runtime to cycle through the themes.
+
+All colours are **terminal colour slots**: themes only name the terminal's 16
+ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
+so your terminal's palette decides how qtop looks. The drawing code asks for a
+semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
+`src/lib/theme.ts` maps it to a colour; the mono themes collapse every slot to
+their single foreground.
+
 ## Keys
 - `q` / `Esc` / `Ctrl+C` — quit
 - `space` — pause/resume sampling
+- `t` — cycle theme (color → white → dark)
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour)
 

@@ -1,8 +1,9 @@
 /** Minimal ANSI (SGR) -> SVG renderer for terminal screenshots. */
 
+/** Terminal slots 0–7 and their bright variants, as this palette paints them. */
 const PALETTE: Record<number, string> = {
   30: '#565f89', 31: '#f7768e', 32: '#9ece6a', 33: '#e0af68',
-  34: '#7aa2f7', 35: '#bb9af7', 36: '#7dcfff', 37: '#c0caf5',
+  34: '#7aa2f7', 35: '#bb9af7', 36: '#7dcfff', 37: '#a9b1d6',
   90: '#565f89', 91: '#f7768e', 92: '#9ece6a', 93: '#e0af68',
   94: '#7aa2f7', 95: '#bb9af7', 96: '#7dcfff', 97: '#c0caf5',
 };
