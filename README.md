@@ -250,18 +250,30 @@ rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg   #
 ## Release
 Tagged releases live at https://github.com/mehfuzh/qtop/releases.
 To cut a new one: bump `version` in `package.json`, update `ATOP_VERSION`'s
-default in `install.sh`, then `git tag -a vX.Y.Z -m … && git push origin vX.Y.Z`
-and `gh release create vX.Y.Z`. Then publish the packages:
-- **npm**: `npm publish` (publishes `atop-tui`; runs the build via `prepack`;
-  needs `npm login` once)
-- **Homebrew**: in `Formula/atop.rb` bump the tag in `url` and set `sha256` to
-  `curl -fsSL https://codeload.github.com/mehfuzh/qtop/tar.gz/refs/tags/vX.Y.Z | shasum -a 256`,
-  then copy the formula into the `mehfuzh/homebrew-tap` repo as `Formula/atop.rb`
-  and push — `brew upgrade atop` picks it up. Retire the old `qtop` formula
-  (or keep it briefly as a tap alias pointing at `atop`) so existing installs
-  migrate; once the release includes `--version`, the formula's PTY smoke
-  test can shrink to
-  `assert_match version.to_s, shell_output("#{bin}/atop --version")`.
+default in `install.sh`, commit, then push the tag:
+
+```sh
+git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
+```
+
+CI takes it from there (`.github/workflows/homebrew.yml`, macOS runner):
+it checks the tag matches `package.json`, bumps `Formula/atop.rb`'s `url`
+and `sha256` to the tag tarball, **builds the formula with Homebrew**
+(`brew install --build-from-source` + `brew test`, all runtime deps
+bundled), commits the bumped formula back to `main`, and creates the
+GitHub release. It also pushes the formula to
+[mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap) so
+`brew upgrade atop` picks it up — that step needs the repo secret
+`HOMEBREW_TAP_TOKEN` (a fine-grained PAT with Contents read/write on the
+tap repo); without it the workflow warns and skips the tap push. The old
+`qtop` formula and clashing `Aliases/atop` are removed from the tap on
+publish. Ordinary pushes and PRs run typecheck + tests + build on macOS
+and Linux via `.github/workflows/ci.yml`.
+
+The npm package is published separately: `npm publish` (publishes
+`atop-tui`; runs the build via `prepack`; needs `npm login` once). Once a
+release includes `--version`, the formula's PTY smoke test can shrink to
+`assert_match version.to_s, shell_output("#{bin}/atop --version")`.
 
 ## Contributing
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup,

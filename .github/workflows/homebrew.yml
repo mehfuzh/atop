@@ -1,0 +1,97 @@
+name: Homebrew release
+
+# Cut a release by pushing a tag: git tag -a vX.Y.Z -m … && git push origin vX.Y.Z
+# This workflow bumps Formula/atop.rb to the tag, builds and tests it with
+# Homebrew (all runtime deps bundled), commits the formula back to main,
+# creates the GitHub release, and publishes the formula to mehfuzh/homebrew-tap.
+# The tap push needs the HOMEBREW_TAP_TOKEN secret: a fine-grained PAT with
+# Contents read/write on mehfuzh/homebrew-tap. Without it the tap step is skipped.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: homebrew-release
+  cancel-in-progress: false
+
+jobs:
+  homebrew:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Check tag matches package.json version
+        run: |
+          PKG_VERSION="$(node -p "require('./package.json').version")"
+          if [ "v${PKG_VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "tag ${GITHUB_REF_NAME} does not match package.json version v${PKG_VERSION}" >&2
+            exit 1
+          fi
+
+      - name: Bump formula to the tag tarball
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          URL="https://codeload.github.com/${GITHUB_REPOSITORY}/tar.gz/refs/tags/${TAG}"
+          SHA="$(curl -fsSL --retry 3 "$URL" | shasum -a 256 | cut -d' ' -f1)"
+          echo "tarball sha256: ${SHA}"
+          sed -i '' -E "s|archive/refs/tags/v[0-9]+\.[0-9]+\.[0-9]+\.tar\.gz|archive/refs/tags/${TAG}.tar.gz|" Formula/atop.rb
+          sed -i '' -E "s|^  sha256 \"[a-f0-9]{64}\"|  sha256 \"${SHA}\"|" Formula/atop.rb
+          grep -E 'url |sha256 ' Formula/atop.rb
+
+      - name: Build and test the formula with Homebrew
+        run: |
+          brew install --build-from-source --formula ./Formula/atop.rb
+          brew test atop
+
+      - name: Commit bumped formula to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/atop.rb
+          if git diff --cached --quiet; then
+            echo "formula already up to date"
+          else
+            git commit -m "build(brew): bump formula to ${GITHUB_REF_NAME} (CI)"
+            git push origin main
+          fi
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" --generate-notes --title "${GITHUB_REF_NAME}" \
+            || gh release view "${GITHUB_REF_NAME}" >/dev/null
+
+      - name: Publish formula to mehfuzh/homebrew-tap
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        if: env.TAP_TOKEN != ''
+        run: |
+          git clone "https://x-access-token:${TAP_TOKEN}@github.com/mehfuzh/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          cp Formula/atop.rb tap/Formula/atop.rb
+          # retire the pre-rename formula and the alias that now clashes with it
+          rm -f tap/Formula/qtop.rb tap/Aliases/atop
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "tap already up to date"
+          else
+            git commit -m "atop ${GITHUB_REF_NAME}"
+            git push
+          fi
+
+      - name: Notice when the tap token is missing
+        env:
+          TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        if: env.TAP_TOKEN == ''
+        run: echo "::warning::HOMEBREW_TAP_TOKEN not set — formula built and tested, but not pushed to mehfuzh/homebrew-tap. Add the secret and re-run this workflow."
