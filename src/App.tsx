@@ -9,7 +9,10 @@ import { MemTile } from './components/MemTile.js';
 import { NetTile } from './components/NetTile.js';
 import { DiskTile } from './components/DiskTile.js';
 import { ProcTile } from './components/ProcTile.js';
+import { AgentsTile } from './components/AgentsTile.js';
 import { Tile } from './components/Tile.js';
+import { useAgents } from './hooks/useAgents.js';
+import type { AgentSession } from './lib/agents.js';
 import { fmtUptime } from './lib/format.js';
 import { DEFAULT_LAYOUT, moveTile, cycleSelection, toggleTile, TILE_NAMES, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
@@ -30,7 +33,7 @@ export interface DashboardProps {
   layout?: TileId[];
   /** selected slot, or -1 for no selection highlight */
   selected?: number;
-  /** tiles turned off (Ctrl+1..6) — drawn as dim placeholders in their slot */
+  /** tiles turned off (Ctrl+1..7) — drawn as dim placeholders in their slot */
   hidden?: TileId[];
   /** animation phase in radians (kept for compatibility; hives pulse with samples) */
   phase?: number;
@@ -46,6 +49,12 @@ export interface DashboardProps {
   killTarget?: KillTarget | null;
   /** last kill result line */
   procNotice?: string | null;
+  /** agent sessions from OTLP telemetry (Agents tile) */
+  agents?: AgentSession[];
+  /** OTLP receiver port for the Agents setup hint */
+  agentsPort?: number;
+  /** OTLP receiver error, if it failed to start */
+  agentsError?: string | null;
 }
 
 /** Pure layout: everything the dashboard draws, with no hooks or I/O. */
@@ -53,6 +62,7 @@ export function Dashboard({
   sample, meta, hist, paused, columns, rows,
   layout = DEFAULT_LAYOUT, selected = -1, hidden = [], phase = 0, theme = COLOR_THEME,
   procFilter = '', procFiltering = false, procCursor = -1, killTarget = null, procNotice = null,
+  agents = [], agentsPort = 4318, agentsError = null,
 }: DashboardProps) {
   const leftW = Math.floor(columns * 0.62);
   const rightW = columns - leftW;
@@ -97,6 +107,8 @@ export function Dashboard({
         return <DiskTile width={width} height={height} disk={sample.disk} fsio={sample.fsio} selected={isSelected} num={slot + 1} theme={theme} />;
       case 'proc':
         return <ProcTile width={width} height={height} procs={sample.procs} selected={isSelected} num={slot + 1} theme={theme} filter={procFilter} filtering={procFiltering} cursor={procCursor} killTarget={killTarget} notice={procNotice} />;
+      case 'agents':
+        return <AgentsTile width={width} height={height} sessions={agents} port={agentsPort} error={agentsError} selected={isSelected} num={slot + 1} theme={theme} />;
     }
   };
 
@@ -132,10 +144,13 @@ export function Dashboard({
         {tile(4, rightW, midH)}
       </Box>
 
-      {tile(5, columns, procH)}
+      <Box height={procH}>
+        {tile(5, leftW, procH)}
+        {tile(6, rightW, procH)}
+      </Box>
 
       <Box height={1} paddingX={1}>
-        <Text dimColor wrap="truncate-end">q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · ctrl+1-6 tile on/off · f filter · k kill · ⬢ node hive</Text>
+        <Text dimColor wrap="truncate-end">q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · ctrl+1-7 tile on/off · f filter · k kill · ⬢ node hive</Text>
       </Box>
     </Box>
   );
@@ -151,6 +166,7 @@ export interface AppProps {
 export function App({ mode = 'auto', background = 'dark' }: AppProps) {
   const { exit } = useApp();
   const { sample, meta, hist, paused, setPaused } = useStats(1000);
+  const { sessions: agents, port: agentsPort, error: agentsError } = useAgents(paused);
   const { columns, rows } = useTerminalSize();
   const [tiles, setTiles] = useState<TileState>({ layout: DEFAULT_LAYOUT, sel: 0 });
   const [themeName, setThemeName] = useState<ThemeName>(mode);
@@ -204,10 +220,10 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
     if (input === ' ') setPaused((p) => !p);
     if (input === 't') setThemeName((n) => nextTheme(n));
     if (input === 'a') void detectBackground().then((b) => { setBg(b); setThemeName('auto'); });
-    // Ctrl+1..6 toggles the tile in that slot. Most terminals send Ctrl+digit
-    // as the plain digit, so bare 1..6 works too (the filter prompt above
+    // Ctrl+1..7 toggles the tile in that slot. Most terminals send Ctrl+digit
+    // as the plain digit, so bare 1..7 works too (the filter prompt above
     // still takes digits as text).
-    if (!key.meta && /^[1-6]$/.test(input)) {
+    if (!key.meta && /^[1-7]$/.test(input)) {
       setTiles((t) => toggleTile(t, Number(input) - 1));
       return;
     }
@@ -270,6 +286,9 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
       procCursor={cursor}
       killTarget={killTarget}
       procNotice={procNotice}
+      agents={agents}
+      agentsPort={agentsPort}
+      agentsError={agentsError}
     />
   );
 }

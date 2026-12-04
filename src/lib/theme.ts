@@ -65,12 +65,15 @@ export type ColorSlot =
   | 'tx'
   /** the qtop name in the header */
   | 'brand'
+  /** per-agent-kind slots: every known tool gets its own colour */
+  | 'claude' | 'docent' | 'opencode'
   /** per-tile slots */
   | TileId;
 
 export const COLOR_SLOTS: ColorSlot[] = [
   'fg', 'muted', 'accent', 'ok', 'warn', 'crit', 'rx', 'tx', 'brand',
-  'cpu', 'gpu', 'mem', 'net', 'disk', 'proc',
+  'claude', 'docent', 'opencode',
+  'cpu', 'gpu', 'mem', 'net', 'disk', 'proc', 'agents',
 ];
 
 export interface Theme {
@@ -111,6 +114,7 @@ function withSlots(
       net: colors.net,
       disk: colors.disk,
       proc: colors.proc,
+      agents: colors.agents,
     },
   };
 }
@@ -134,12 +138,16 @@ export const COLOR_THEME: Theme = withSlots(
     rx: 'cyan',
     tx: 'magenta',
     brand: 'magenta',
+    claude: 'magentaBright',
+    docent: 'cyanBright',
+    opencode: 'greenBright',
     cpu: 'green',
     gpu: 'magenta',
     mem: 'yellow',
     net: 'blue',
     disk: 'red',
     proc: 'cyan',
+    agents: 'magentaBright',
   }
 );
 
@@ -167,12 +175,16 @@ export const LIGHT_COLOR_THEME: Theme = withSlots(
     rx: 'cyan',
     tx: 'magenta',
     brand: 'magenta',
+    claude: 'magenta',
+    docent: 'cyan',
+    opencode: 'green',
     cpu: 'green',
     gpu: 'magenta',
     mem: 'yellow',
     net: 'blue',
     disk: 'red',
     proc: 'cyan',
+    agents: 'magenta',
   }
 );
 
@@ -205,12 +217,16 @@ export const MONO_THEME: Theme = withSlots(
     rx: 'white',
     tx: 'gray',
     brand: 'white',
+    claude: 'white',
+    docent: 'white',
+    opencode: 'white',
     cpu: 'white',
     gpu: 'white',
     mem: 'white',
     net: 'white',
     disk: 'white',
     proc: 'white',
+    agents: 'white',
   }
 );
 
@@ -237,12 +253,16 @@ export const LIGHT_MONO_THEME: Theme = withSlots(
     rx: 'black',
     tx: 'gray',
     brand: 'black',
+    claude: 'black',
+    docent: 'black',
+    opencode: 'black',
     cpu: 'black',
     gpu: 'black',
     mem: 'black',
     net: 'black',
     disk: 'black',
     proc: 'black',
+    agents: 'black',
   }
 );
 

@@ -2,6 +2,7 @@
 # qtop installer: fetch a release tarball from GitHub, build, and link `qtop`.
 #   curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | bash
 # Override the release with QTOP_VERSION=v0.1.0 (defaults to v0.2.0).
+# Pre-answer the agent-telemetry prompt with QTOP_TELEMETRY=yes|no.
 set -euo pipefail
 
 REPO="mehfuzh/qtop"
@@ -73,3 +74,66 @@ if ! npm link 2>/dev/null; then
 fi
 
 echo "✔ Installed qtop ${VERSION} — run 'qtop' in a terminal at least 80×24."
+
+# --- Agents tile: opt-in Claude Code telemetry -------------------------------
+# qtop's Agents tile shows live Claude Code sessions when the shell exports
+# OTLP pointed at qtop's loopback receiver. Ask once; append to the shell rc.
+
+telemetry_block() {
+  cat <<'BLOCK'
+
+# qtop agents tile — Claude Code OTLP telemetry → qtop receiver
+export CLAUDE_CODE_ENABLE_TELEMETRY=1
+export OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp
+export OTEL_EXPORTER_OTLP_PROTOCOL=http/json
+export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+export OTEL_METRIC_EXPORT_INTERVAL=10000
+BLOCK
+}
+
+setup_telemetry() {
+  local rc
+  case "${SHELL:-}" in
+    */zsh)  rc="$HOME/.zshrc" ;;
+    */bash) rc="$HOME/.bashrc" ;;
+    *)      rc="" ;;
+  esac
+
+  if [ -n "$rc" ] && [ -f "$rc" ] && grep -q 'CLAUDE_CODE_ENABLE_TELEMETRY' "$rc"; then
+    echo "Agents tile: telemetry already configured in $rc."
+    return 0
+  fi
+
+  local answer="${QTOP_TELEMETRY:-}"
+  if [ -z "$answer" ]; then
+    echo
+    echo "qtop's Agents tile shows live Claude Code sessions (status, tokens, cost)."
+    echo "Enable Claude Code telemetry? Adds OTLP exports to your shell rc so"
+    echo "'claude' reports to qtop's local receiver (127.0.0.1:4318, loopback only)."
+    if [ -r /dev/tty ]; then
+      printf 'Enable agent telemetry? [y/N] '
+      read -r answer </dev/tty || answer=''
+    else
+      answer=''
+    fi
+  fi
+
+  case "$answer" in
+    y|Y|yes|YES|Yes) ;;
+    *)
+      echo "Skipped — enable it later; the Agents tile shows the exact exports."
+      return 0
+      ;;
+  esac
+
+  if [ -z "$rc" ]; then
+    echo "Couldn't tell your shell from \$SHELL — add this to your shell rc yourself:"
+    telemetry_block
+    return 0
+  fi
+
+  telemetry_block >>"$rc"
+  echo "✔ Telemetry exports added to $rc — open a new shell (or: source $rc), then run claude."
+}
+
+setup_telemetry

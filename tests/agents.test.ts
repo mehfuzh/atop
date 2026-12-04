@@ -1,0 +1,165 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseLogs, parseMetrics } from '../src/lib/otlp.js';
+import {
+  DONE_AFTER_MS, IDLE_AFTER_MS, PRUNE_AFTER_MS,
+  KIND_SLOT,
+  applyEvents, applyMetrics, fmtCost, fmtTokens, sortSessions, telemetryHint, tickStates,
+  type AgentSession,
+} from '../src/lib/agents.js';
+import { COLOR_THEME, LIGHT_COLOR_THEME, MONO_THEME, slotColor } from '../src/lib/theme.js';
+
+const metricBody = (points: object[], temporality = 1) => ({
+  resourceMetrics: [{
+    resource: { attributes: [{ key: 'service.name', value: { stringValue: 'claude-code' } }] },
+    scopeMetrics: [{
+      metrics: [{
+        name: 'claude_code.token.usage',
+        sum: { aggregationTemporality: temporality, isMonotonic: true, dataPoints: points },
+      }],
+    }],
+  }],
+});
+
+const point = (session: string, value: number, type = 'input') => ({
+  asInt: String(value),
+  attributes: [
+    { key: 'session.id', value: { stringValue: session } },
+    { key: 'type', value: { stringValue: type } },
+    { key: 'model', value: { stringValue: 'claude-opus-4' } },
+  ],
+});
+
+test('parseMetrics flattens points and merges resource attributes', () => {
+  const pts = parseMetrics(metricBody([point('s1', 100)]));
+  assert.equal(pts.length, 1);
+  assert.equal(pts[0].name, 'claude_code.token.usage');
+  assert.equal(pts[0].value, 100);
+  assert.equal(pts[0].attrs['session.id'], 's1');
+  assert.equal(pts[0].attrs['service.name'], 'claude-code');
+  assert.equal(pts[0].cumulative, false);
+  assert.deepEqual(parseMetrics({}), []);
+  assert.deepEqual(parseMetrics(null), []);
+});
+
+test('delta metric points accumulate per session', () => {
+  const sessions = new Map<string, AgentSession>();
+  const seen = new Map<string, number>();
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 100)])), seen, 1000);
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 50, 'output')])), seen, 2000);
+  const s = sessions.get('s1')!;
+  assert.equal(s.tokens, 150);
+  assert.equal(s.model, 'claude-opus-4');
+  assert.equal(s.kind, 'claude');
+  assert.equal(s.state, 'working');
+});
+
+test('cumulative sums are converted to deltas', () => {
+  const sessions = new Map<string, AgentSession>();
+  const seen = new Map<string, number>();
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 100)], 2)), seen, 1000);
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 180)], 2)), seen, 2000);
+  assert.equal(sessions.get('s1')!.tokens, 180); // 100 + (180-100)
+});
+
+test('events drive state: prompt → working, api_error → blocked, new prompt → working', () => {
+  const sessions = new Map<string, AgentSession>();
+  const ev = (name: string, t: number) => parseLogs({
+    resourceLogs: [{
+      scopeLogs: [{
+        logRecords: [{
+          timeUnixNano: String(t * 1e6),
+          attributes: [
+            { key: 'event.name', value: { stringValue: name } },
+            { key: 'session.id', value: { stringValue: 's1' } },
+          ],
+        }],
+      }],
+    }],
+  });
+  applyEvents(sessions, ev('claude_code.user_prompt', 1000));
+  assert.equal(sessions.get('s1')!.state, 'working');
+  applyEvents(sessions, ev('claude_code.api_error', 2000));
+  assert.equal(sessions.get('s1')!.state, 'blocked');
+  assert.equal(sessions.get('s1')!.lastEvent, 'api_error');
+  applyEvents(sessions, ev('claude_code.api_request', 3000));
+  assert.equal(sessions.get('s1')!.state, 'working');
+});
+
+test('activity resumes a quiet session: metric deltas and any event count as work', () => {
+  const sessions = new Map<string, AgentSession>();
+  const seen = new Map<string, number>();
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 10)])), seen, 0);
+  tickStates(sessions, IDLE_AFTER_MS + 1);
+  assert.equal(sessions.get('s1')!.state, 'idle');
+  // a long tool run emits tool_result events but no tokens — stay working
+  const toolResult = parseLogs({
+    resourceLogs: [{
+      scopeLogs: [{
+        logRecords: [{
+          timeUnixNano: String((IDLE_AFTER_MS + 2) * 1e6),
+          attributes: [
+            { key: 'event.name', value: { stringValue: 'claude_code.tool_result' } },
+            { key: 'session.id', value: { stringValue: 's1' } },
+          ],
+        }],
+      }],
+    }],
+  });
+  applyEvents(sessions, toolResult);
+  assert.equal(sessions.get('s1')!.state, 'working');
+  tickStates(sessions, 2 * IDLE_AFTER_MS + 3);
+  assert.equal(sessions.get('s1')!.state, 'idle');
+  // late tokens (API request finished) also wake it up
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 5, 'output')])), seen, 2 * IDLE_AFTER_MS + 4);
+  assert.equal(sessions.get('s1')!.state, 'working');
+});
+
+test('staleness: working → idle → done → pruned', () => {
+  const sessions = new Map<string, AgentSession>();
+  const seen = new Map<string, number>();
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 1)])), seen, 0);
+  tickStates(sessions, IDLE_AFTER_MS + 1);
+  assert.equal(sessions.get('s1')!.state, 'idle');
+  tickStates(sessions, DONE_AFTER_MS + 1);
+  assert.equal(sessions.get('s1')!.state, 'done');
+  tickStates(sessions, PRUNE_AFTER_MS + 1);
+  assert.equal(sessions.size, 0);
+});
+
+test('sortSessions puts blocked first, then working, then quiet', () => {
+  const mk = (id: string, state: AgentSession['state']): AgentSession => ({
+    id, kind: 'claude', model: null, state, tokens: 0, cost: 0, cwd: null,
+    startedAt: 0, lastActivityAt: 0, lastEvent: null,
+  });
+  const sessions = new Map([
+    ['a', mk('a', 'idle')], ['b', mk('b', 'working')], ['c', mk('c', 'blocked')], ['d', mk('d', 'done')],
+  ]);
+  assert.deepEqual(sortSessions(sessions).map((s) => s.id), ['c', 'b', 'a', 'd']);
+});
+
+test('token and cost formatting', () => {
+  assert.equal(fmtTokens(999), '999');
+  assert.equal(fmtTokens(1234), '1.2k');
+  assert.equal(fmtTokens(2_500_000), '2.5M');
+  assert.equal(fmtTokens(-5), '0');
+  assert.equal(fmtCost(1.234), '$1.23');
+  assert.equal(fmtCost(0), '$0.00');
+});
+
+test('every known agent kind has its own colour slot, distinct in color mode', () => {
+  const kinds = ['claude', 'docent', 'opencode'] as const;
+  const dark = kinds.map((k) => slotColor(COLOR_THEME, KIND_SLOT[k]));
+  const light = kinds.map((k) => slotColor(LIGHT_COLOR_THEME, KIND_SLOT[k]));
+  assert.equal(new Set(dark).size, kinds.length);
+  assert.equal(new Set(light).size, kinds.length);
+  for (const k of kinds) assert.equal(slotColor(MONO_THEME, KIND_SLOT[k]), 'white'); // mono collapses
+});
+
+test('telemetryHint: configured shell shows "no agent configured", otherwise the env snippet', () => {
+  assert.deepEqual(telemetryHint(4318, true), ['no agent configured']);
+  const hint = telemetryHint(4444, false);
+  assert.match(hint[0], /no agent telemetry yet/);
+  assert.ok(hint.some((l) => l.includes('CLAUDE_CODE_ENABLE_TELEMETRY=1')));
+  assert.ok(hint.some((l) => l.includes('http://127.0.0.1:4444')));
+});

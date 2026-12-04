@@ -4,9 +4,9 @@ import { DEFAULT_LAYOUT, SLOT_COUNT, moveTile, cycleSelection, toggleTile, type 
 
 const initial = (): TileState => ({ layout: [...DEFAULT_LAYOUT], sel: 0 });
 
-test('default layout fills all six slots', () => {
+test('default layout fills all seven slots', () => {
   assert.equal(DEFAULT_LAYOUT.length, SLOT_COUNT);
-  assert.deepEqual(DEFAULT_LAYOUT, ['cpu', 'gpu', 'mem', 'net', 'disk', 'proc']);
+  assert.deepEqual(DEFAULT_LAYOUT, ['cpu', 'gpu', 'mem', 'agents', 'disk', 'proc', 'net']);
 });
 
 test('move right swaps CPU with GPU and selection follows', () => {
@@ -18,7 +18,7 @@ test('move right swaps CPU with GPU and selection follows', () => {
 
 test('move down from top-left swaps with mid-left', () => {
   const s = moveTile(initial(), 'down');
-  assert.equal(s.layout[0], 'net');
+  assert.equal(s.layout[0], 'agents');
   assert.equal(s.layout[3], 'cpu');
   assert.equal(s.sel, 3);
 });
@@ -44,13 +44,25 @@ test('move does not mutate the input state', () => {
 });
 
 test('up/down chain through the right column', () => {
-  // gpu(1) -> down -> mem slot(2) -> down -> disk slot(4) -> up -> back to 2
+  // gpu(1) -> down -> mem slot(2) -> down -> disk slot(4) -> down -> net slot(6) -> up -> back to 4
   let s = moveTile({ layout: [...DEFAULT_LAYOUT], sel: 1 }, 'down');
   assert.equal(s.sel, 2);
   s = moveTile(s, 'down');
   assert.equal(s.sel, 4);
+  s = moveTile(s, 'down');
+  assert.equal(s.sel, 6);
   s = moveTile(s, 'up');
-  assert.equal(s.sel, 2);
+  assert.equal(s.sel, 4);
+});
+
+test('the split bottom row swaps left/right between proc and net', () => {
+  let s = moveTile({ layout: [...DEFAULT_LAYOUT], sel: 5 }, 'right');
+  assert.equal(s.sel, 6);
+  assert.equal(s.layout[6], 'proc');
+  assert.equal(s.layout[5], 'net');
+  s = moveTile(s, 'left');
+  assert.deepEqual(s.layout, DEFAULT_LAYOUT);
+  assert.equal(s.sel, 5);
 });
 
 test('cycleSelection wraps forwards and backwards', () => {
@@ -78,7 +90,7 @@ test('hidden follows the tile when it moves, and moving preserves hidden', () =>
 
 test('toggleTile ignores out-of-range slots and does not mutate', () => {
   const s = initial();
-  assert.equal(toggleTile(s, 6), s);
+  assert.equal(toggleTile(s, 7), s);
   assert.equal(toggleTile(s, -1), s);
   toggleTile(s, 0);
   assert.equal(s.hidden, undefined);

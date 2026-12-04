@@ -1,0 +1,297 @@
+/**
+ * Per-agent-session state, folded from Claude Code's OpenTelemetry export.
+ *
+ * The pattern (after Herdr's status sidebar and the OTel dashboards):
+ * state first, numbers second. Events drive working/blocked/idle/done;
+ * metric deltas (cost, tokens) are the secondary line on each row.
+ * Pure logic — no React/Ink, no I/O — so it stays testable.
+ */
+import type { EventRecord, MetricPoint } from './otlp.js';
+import type { ColorSlot } from './theme.js';
+
+export type AgentKind = 'claude' | 'opencode' | 'docent';
+export type AgentState = 'working' | 'blocked' | 'idle' | 'done';
+
+export interface AgentSession {
+  id: string;
+  kind: AgentKind;
+  /** last-seen model, when reported */
+  model: string | null;
+  state: AgentState;
+  /** total tokens this session (input + output + cache), from metric deltas */
+  tokens: number;
+  /** total cost in USD, from metric deltas */
+  cost: number;
+  /** repo/project directory, when reported */
+  cwd: string | null;
+  /** first telemetry seen (ms) */
+  startedAt: number;
+  /** last event or metric seen (ms) */
+  lastActivityAt: number;
+  /** last event name, for the row's activity hint */
+  lastEvent: string | null;
+}
+
+/** no signal for this long → idle (events export every ~5s by default) */
+export const IDLE_AFTER_MS = 30_000;
+/** idle for this long → done (session probably ended) */
+export const DONE_AFTER_MS = 10 * 60_000;
+/** drop sessions with no signal for this long */
+export const PRUNE_AFTER_MS = 60 * 60_000;
+
+const sessionId = (attrs: Record<string, string>): string =>
+  attrs['session.id'] || attrs['ccr.session.id'] || 'unknown';
+
+const kindOf = (attrs: Record<string, string>): AgentKind => {
+  const svc = attrs['service.name'] ?? '';
+  if (svc.includes('opencode')) return 'opencode';
+  if (svc.includes('docent')) return 'docent';
+  return 'claude';
+};
+
+/** Fold metric deltas into the per-session totals. Cumulative sums are
+ *  tracked per session+metric+attribute-set and converted to deltas. */
+export function applyMetrics(
+  sessions: Map<string, AgentSession>,
+  points: MetricPoint[],
+  cumulativeSeen: Map<string, number>,
+  nowMs = Date.now()
+): void {
+  for (const p of points) {
+    if (!p.name.startsWith('claude_code.')) continue;
+    const id = sessionId(p.attrs);
+    const s = ensure(sessions, id, p.attrs, nowMs);
+    let delta = p.value;
+    if (p.cumulative) {
+      const key = `${id}|${p.name}|${JSON.stringify(p.attrs)}`;
+      const prev = cumulativeSeen.get(key) ?? 0;
+      delta = Math.max(0, p.value - prev);
+      cumulativeSeen.set(key, p.value);
+    }
+    switch (p.name) {
+      case 'claude_code.cost.usage':
+        s.cost += delta;
+        break;
+      case 'claude_code.token.usage':
+        s.tokens += delta;
+        break;
+    }
+    if (p.attrs['model']) s.model = p.attrs['model'];
+    s.lastActivityAt = Math.max(s.lastActivityAt, nowMs);
+    if (s.state === 'idle' || s.state === 'done') s.state = 'working';
+  }
+}
+
+/** Fold events into state transitions (working / blocked) and identity. */
+export function applyEvents(sessions: Map<string, AgentSession>, events: EventRecord[]): void {
+  for (const e of events) {
+    if (!e.name.startsWith('claude_code.')) continue;
+    const id = sessionId(e.attrs);
+    const s = ensure(sessions, id, e.attrs, e.timeMs);
+    s.lastActivityAt = Math.max(s.lastActivityAt, e.timeMs);
+    s.lastEvent = e.name.slice('claude_code.'.length);
+    if (e.attrs['model']) s.model = e.attrs['model'];
+    switch (e.name) {
+      case 'claude_code.user_prompt':
+      case 'claude_code.api_request':
+      case 'claude_code.tool_result':
+        s.state = 'working';
+        break;
+      case 'claude_code.api_error':
+        // an errored turn is waiting on the user to retry
+        s.state = 'blocked';
+        break;
+      case 'claude_code.tool_decision':
+        if (e.attrs['decision'] === 'reject' || e.attrs['source'] === 'user_reject') s.state = 'blocked';
+        break;
+    }
+  }
+}
+
+function ensure(
+  sessions: Map<string, AgentSession>,
+  id: string,
+  attrs: Record<string, string>,
+  nowMs: number
+): AgentSession {
+  let s = sessions.get(id);
+  if (!s) {
+    s = {
+      id,
+      kind: kindOf(attrs),
+      model: attrs['model'] ?? null,
+      state: 'working',
+      tokens: 0,
+      cost: 0,
+      cwd: attrs['vcs.repository.name'] ?? attrs['cwd'] ?? null,
+      startedAt: nowMs,
+      lastActivityAt: nowMs,
+      lastEvent: null,
+    };
+    sessions.set(id, s);
+  }
+  return s;
+}
+
+/** Apply staleness timeouts and drop long-gone sessions (call ~1/s). */
+export function tickStates(sessions: Map<string, AgentSession>, nowMs = Date.now()): void {
+  for (const [id, s] of sessions) {
+    const quiet = nowMs - s.lastActivityAt;
+    if (quiet > PRUNE_AFTER_MS) {
+      sessions.delete(id);
+      continue;
+    }
+    if (s.state === 'working' && quiet > IDLE_AFTER_MS) s.state = 'idle';
+    if (s.state === 'idle' && quiet > DONE_AFTER_MS) s.state = 'done';
+  }
+}
+
+/** A local process, as reported by systeminformation. */
+export interface AgentProc {
+  pid: number;
+  name: string;
+  command?: string;
+  /** arguments — si truncates `command` on macOS, the flags live here */
+  params?: string;
+  parentPid?: number;
+  /** process exports telemetry: its telemetry row represents it, not a pid row */
+  exportsTelemetry?: boolean;
+}
+
+/** Which agent a process is, or null. Helper processes are not sessions:
+ *  Claude's browser bridge, docent's serve daemon and module workers. */
+export const procKind = (p: AgentProc): AgentKind | null => {
+  const cmd = `${p.command ?? ''} ${p.params ?? ''}`.toLowerCase();
+  if (cmd.includes('--chrome-native-host')) return null;
+  if (cmd.includes('__agent-serve') || /-m\s+smartloop\./.test(cmd)) return null;
+  const name = p.name.toLowerCase();
+  for (const kind of ['claude', 'docent', 'opencode'] as const) {
+    if (name === kind || new RegExp(`(^|[\\s/])${kind}(\\s|$)`).test(cmd)) return kind;
+  }
+  return null;
+};
+
+/** Proactively list running agent processes, even when they export no
+ *  telemetry or sit idle between turns. Discovered rows use `pid:<pid>`
+ *  ids so they never collide with telemetry session ids; they stay idle
+ *  while the process lives and disappear when it exits. */
+export function discoverAgents(
+  sessions: Map<string, AgentSession>,
+  procs: AgentProc[],
+  nowMs = Date.now()
+): void {
+  const kinds = new Map<number, AgentKind>();
+  const parents = new Map<number, number>();
+  for (const p of procs) {
+    parents.set(p.pid, p.parentPid ?? 0);
+    const k = procKind(p);
+    if (k) kinds.set(p.pid, k);
+  }
+  // an agent process nested under another agent of the same kind is a
+  // wrapper/worker of that session, not a session of its own
+  const nested = (pid: number, kind: AgentKind): boolean => {
+    const seen = new Set<number>();
+    let cur = parents.get(pid) ?? 0;
+    while (cur && !seen.has(cur)) {
+      seen.add(cur);
+      if (kinds.get(cur) === kind) return true;
+      cur = parents.get(cur) ?? 0;
+    }
+    return false;
+  };
+  const alive = new Set<string>();
+  for (const p of procs) {
+    const kind = kinds.get(p.pid);
+    if (!kind) continue;
+    if (p.exportsTelemetry) continue; // its telemetry row represents it
+    if (nested(p.pid, kind)) continue;
+    const id = `pid:${p.pid}`;
+    alive.add(id);
+    const s = sessions.get(id);
+    if (s) {
+      s.lastActivityAt = nowMs; // still running: keep it listed, never "done"
+    } else {
+      sessions.set(id, {
+        id,
+        kind,
+        model: null,
+        state: 'idle',
+        tokens: 0,
+        cost: 0,
+        cwd: null,
+        startedAt: nowMs,
+        lastActivityAt: nowMs,
+        lastEvent: null,
+      });
+    }
+  }
+  for (const id of sessions.keys()) {
+    if (id.startsWith('pid:') && !alive.has(id)) sessions.delete(id);
+  }
+}
+
+/** Sessions ordered for display: needs-you first, then working, then quiet. */
+export function sortSessions(sessions: Map<string, AgentSession>): AgentSession[] {
+  const rank: Record<AgentState, number> = { blocked: 0, working: 1, idle: 2, done: 3 };
+  return [...sessions.values()].sort(
+    (a, b) => rank[a.state] - rank[b.state] || b.lastActivityAt - a.lastActivityAt
+  );
+}
+
+/** Herdr-style status glyph per state. */
+export const STATE_GLYPH: Record<AgentState, string> = {
+  working: '●',
+  idle: '○',
+  done: '✓',
+  blocked: '!',
+};
+
+/** Semantic colour slot per state (mono themes collapse them like everything else). */
+export const STATE_SLOT: Record<AgentState, ColorSlot> = {
+  working: 'ok',
+  idle: 'muted',
+  done: 'accent',
+  blocked: 'warn',
+};
+
+/** Semantic colour slot per agent kind: every known tool gets its own colour
+ *  (mono themes collapse them like everything else). */
+export const KIND_SLOT: Record<AgentKind, ColorSlot> = {
+  claude: 'claude',
+  docent: 'docent',
+  opencode: 'opencode',
+};
+
+/** Compact token count: 1234 → 1.2k, 2_500_000 → 2.5M */
+export function fmtTokens(n: number): string {
+  if (!Number.isFinite(n) || n < 0) n = 0;
+  if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`;
+  if (n >= 1e3) return `${(n / 1e3).toFixed(1)}k`;
+  return String(Math.round(n));
+}
+
+export function fmtCost(usd: number): string {
+  if (!Number.isFinite(usd) || usd < 0) usd = 0;
+  return `$${usd.toFixed(2)}`;
+}
+
+/** Short session id for the row (first 8 chars). */
+export const shortId = (id: string): string => id.slice(0, 8);
+
+/** Empty-state text. When the shell already exports the telemetry vars
+ *  (e.g. from ~/.zshrc), just say no agent is configured yet; otherwise
+ *  show the setup snippet — graceful degradation. */
+export function telemetryHint(
+  port: number,
+  configured = process.env.CLAUDE_CODE_ENABLE_TELEMETRY === '1'
+): string[] {
+  if (configured) return ['no agent configured'];
+  return [
+    'no agent telemetry yet — in the shell you run claude from:',
+    'export CLAUDE_CODE_ENABLE_TELEMETRY=1',
+    'export OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp',
+    'export OTEL_EXPORTER_OTLP_PROTOCOL=http/json',
+    `export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:${port}`,
+    'export OTEL_METRIC_EXPORT_INTERVAL=10000',
+  ];
+}

@@ -23,6 +23,33 @@ display modes (auto, color).
   and full command line in separate columns, top by CPU; press `f` to filter
   (by command, name, PID or user), `↑`/`↓` to pick a row and `k` to kill it
   (SIGTERM, after a `y/n` confirmation)
+- **Agents** — live AI-agent sessions (Claude Code this release) from their
+  OpenTelemetry export: one row per session with a status glyph
+  (`●` working, `○` idle, `✓` done, `!` blocked/needs you), model, tokens and
+  cost. Each known tool gets its own colour in color mode — claude magenta,
+  docent cyan, opencode green (auto/mono collapses them like every slot).
+  qtop runs its own loopback OTLP/JSON receiver (port 4318, override
+  with `QTOP_OTLP_PORT`) — no external collector needed. qtop also scans
+  local processes every few seconds, so every running `claude` (and
+  `docent`/`opencode`) shows up as an idle row even without telemetry;
+  tokens/cost fill in once it exports. Helper processes (Claude's browser
+  bridge, docent's daemon/workers) are ignored, and a session that exports
+  telemetry is shown once, not twice.
+  Add this to your
+  `~/.zshrc` (or export it in the shell you run `claude` from):
+  ```sh
+  export CLAUDE_CODE_ENABLE_TELEMETRY=1
+  export OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp
+  export OTEL_EXPORTER_OTLP_PROTOCOL=http/json
+  export OTEL_EXPORTER_OTLP_ENDPOINT=http://127.0.0.1:4318
+  export OTEL_METRIC_EXPORT_INTERVAL=10000   # faster metric updates
+  export OTEL_LOGS_EXPORT_INTERVAL=1000      # faster event updates
+  claude
+  ```
+  With the vars set, the tile reads a dim **no agent configured** until a
+  session starts exporting; without them it shows the snippet above.
+  Any agent that exports OTLP over `http/json` with `session.id` attributes
+  (OpenCode, Docent, …) can join the same tile in a later release.
 
 Tiles are movable: `Tab` selects a tile (white border, ◆ marker) and the arrow
 keys swap it with the neighbouring tile in that direction. The slot sizes stay
@@ -37,6 +64,13 @@ curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | bash
 Pick a specific release with `QTOP_VERSION` (defaults to `v0.2.0`):
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | QTOP_VERSION=v0.2.0 bash
+```
+The installer also asks whether to enable **agent telemetry** for the Agents
+tile — answering `y` appends the Claude Code OTLP exports to your `~/.zshrc`
+(or `~/.bashrc`), only if they aren't there already. Pre-answer it with
+`QTOP_TELEMETRY=yes` (or `no` to skip the prompt):
+```sh
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | QTOP_TELEMETRY=yes bash
 ```
 Then run `qtop` from any terminal (at least 80×24). To uninstall: `npm unlink -g qtop`.
 
@@ -82,7 +116,7 @@ semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 - `t` — switch mode (auto ↔ color)
 - `a` — re-sync the monochrome palette to the terminal's background
 - `Tab` / `Shift+Tab` — select next/previous tile
-- `Ctrl+1`…`Ctrl+6` (plain `1`…`6` also works) — turn the tile in that slot
+- `Ctrl+1`…`Ctrl+7` (plain `1`…`7` also works) — turn the tile in that slot
   off/on; slot numbers are shown in the tile titles (`1·CPU …`). A hidden
   tile keeps its slot as a dim placeholder and can still be selected/moved;
   `f` turns the Processes tile back on automatically

@@ -1,15 +1,16 @@
-/** Movable-tile layout: six fixed slots, tiles can be swapped between them.
+/** Movable-tile layout: seven fixed slots, tiles can be swapped between them.
  *
  * Slot geometry (matches Dashboard):
  *   0: top-left (large)      1: top-right upper
  *   2: top-right lower       3: mid-left
- *   4: mid-right             5: bottom (full width)
+ *   4: mid-right             5: bottom-left (Processes)
+ *   6: bottom-right (Network)
  */
 
-export type TileId = 'cpu' | 'gpu' | 'mem' | 'net' | 'disk' | 'proc';
+export type TileId = 'cpu' | 'gpu' | 'mem' | 'net' | 'disk' | 'proc' | 'agents';
 export type Dir = 'up' | 'down' | 'left' | 'right';
 
-export const DEFAULT_LAYOUT: TileId[] = ['cpu', 'gpu', 'mem', 'net', 'disk', 'proc'];
+export const DEFAULT_LAYOUT: TileId[] = ['cpu', 'gpu', 'mem', 'agents', 'disk', 'proc', 'net'];
 export const SLOT_COUNT = DEFAULT_LAYOUT.length;
 
 export interface TileState {
@@ -17,13 +18,14 @@ export interface TileState {
   layout: TileId[];
   /** currently selected slot */
   sel: number;
-  /** tiles turned off (Ctrl+1..6); they keep their slot as a dim placeholder */
+  /** tiles turned off (Ctrl+1..7); they keep their slot as a dim placeholder */
   hidden?: TileId[];
 }
 
 /** Human-readable tile names, for placeholders and hints. */
 export const TILE_NAMES: Record<TileId, string> = {
   cpu: 'CPU', gpu: 'GPU', mem: 'Memory', net: 'Network', disk: 'Disk', proc: 'Processes',
+  agents: 'Agents',
 };
 
 /** Spatial neighbours of each slot; null = no slot in that direction. */
@@ -34,17 +36,27 @@ const NEIGHBORS: Record<Dir, (number | null)[]> = {
   right: [1,    null, null, 4,    null, null],
 };
 
+/** Spatial neighbours for all seven slots. Slots 0–4 keep the original
+ *  geometry; the bottom row is split: 5 (Processes) ↔ 6 (Agents), each
+ *  hanging under its side of the mid row. */
+const NEIGHBORS7: Record<Dir, (number | null)[]> = {
+  up: [...NEIGHBORS.up.slice(0, 5), 3, 4],
+  down: [NEIGHBORS.down[0], NEIGHBORS.down[1], NEIGHBORS.down[2], 5, 6, null, null],
+  left: [...NEIGHBORS.left.slice(0, 5), null, 5],
+  right: [...NEIGHBORS.right.slice(0, 5), 6, null],
+};
+
 /** Swap the selected tile with its neighbour in `dir`; selection follows it.
  *  Returns the same state when there is no neighbour (edge of the grid). */
 export function moveTile(state: TileState, dir: Dir): TileState {
-  const target = NEIGHBORS[dir][state.sel];
+  const target = NEIGHBORS7[dir][state.sel];
   if (target == null) return state;
   const layout = state.layout.slice();
   [layout[state.sel], layout[target]] = [layout[target], layout[state.sel]];
   return { ...state, layout, sel: target };
 }
 
-/** Toggle the tile occupying `slot` on/off (Ctrl+1..6, slot is 0-based).
+/** Toggle the tile occupying `slot` on/off (Ctrl+1..7, slot is 0-based).
  *  The tile keeps its slot either way; only its rendering is turned off. */
 export function toggleTile(state: TileState, slot: number): TileState {
   const id = state.layout[slot];
