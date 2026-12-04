@@ -62,6 +62,16 @@ export function bar(percent: number, width: number, glyphs: Glyphs = UNICODE_GLY
   return glyphs.full.repeat(filled) + glyphs.empty.repeat(width - filled);
 }
 
+/** Honeycomb ("hive") bar: filled cells ⬢, empty cells ⬡. Used by the CPU tile. */
+export const HIVE_FULL = '⬢';
+export const HIVE_EMPTY = '⬡';
+
+export function hiveBar(percent: number, width: number): string {
+  if (width <= 0) return '';
+  const filled = Math.max(0, Math.min(width, Math.round((percent / 100) * width)));
+  return HIVE_FULL.repeat(filled) + HIVE_EMPTY.repeat(width - filled);
+}
+
 /** Semantic slot for a load percentage — the theme picks the actual colour. */
 export function loadSlot(percent: number): ColorSlot {
   return percent < 60 ? 'ok' : percent < 85 ? 'warn' : 'crit';

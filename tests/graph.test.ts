@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { bar, spark, wave3d, loadColor, loadSlot, cpuSlot } from '../src/lib/graph.js';
+import { bar, hiveBar, spark, wave3d, loadColor, loadSlot, cpuSlot } from '../src/lib/graph.js';
 
 test('bar fills proportionally', () => {
   assert.equal(bar(50, 10), '█'.repeat(5) + '░'.repeat(5));
@@ -13,6 +13,19 @@ test('bar clamps out-of-range percentages and widths', () => {
   assert.equal(bar(-10, 4), '░░░░');
   assert.equal(bar(50, 0), '');
   assert.equal(bar(50, -3), '');
+});
+
+test('hiveBar fills with hexagons proportionally', () => {
+  assert.equal(hiveBar(50, 10), '⬢'.repeat(5) + '⬡'.repeat(5));
+  assert.equal(hiveBar(0, 4), '⬡⬡⬡⬡');
+  assert.equal(hiveBar(100, 4), '⬢⬢⬢⬢');
+});
+
+test('hiveBar clamps out-of-range percentages and widths', () => {
+  assert.equal(hiveBar(150, 4), '⬢⬢⬢⬢');
+  assert.equal(hiveBar(-10, 4), '⬡⬡⬡⬡');
+  assert.equal(hiveBar(50, 0), '');
+  assert.equal(hiveBar(50, -3), '');
 });
 
 test('spark scales to fixed max of 100 by default', () => {

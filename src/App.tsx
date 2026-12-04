@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import os from 'node:os';
 import { Box, Text, useApp, useInput } from 'ink';
 import { useStats, type History } from './hooks/useStats.js';
@@ -13,6 +13,7 @@ import { fmtUptime } from './lib/format.js';
 import { DEFAULT_LAYOUT, moveTile, cycleSelection, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
 import { COLOR_THEME, getTheme, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
+import { loadSlot } from './lib/graph.js';
 import { VERSION } from './lib/version.js';
 
 export interface DashboardProps {
@@ -26,9 +27,9 @@ export interface DashboardProps {
   layout?: TileId[];
   /** selected slot, or -1 for no selection highlight */
   selected?: number;
-  /** wave animation phase in radians; advance it to move the 3-D waves */
+  /** animation phase in radians (kept for compatibility; hives pulse with samples) */
   phase?: number;
-  /** colour/glyph theme; defaults to the btop-like colour theme */
+  /** display mode (white/dark/color); the hive style applies in all of them */
   theme?: Theme;
 }
 
@@ -45,6 +46,17 @@ export function Dashboard({
   const gpuH = Math.max(6, Math.floor(topH * 0.45));
   const clock = new Date().toLocaleTimeString();
 
+  // New Relic-style cluster health roll-up: every monitored unit is a node.
+  const loads: number[] = [
+    ...sample.cpu.cpus.map((c) => c.load),
+    (sample.mem.total - sample.mem.available) / sample.mem.total * 100,
+  ];
+  if (sample.gpu.util != null) loads.push(sample.gpu.util);
+  if (sample.disk) loads.push(sample.disk.use);
+  const healthy = loads.filter((l) => l < 60).length;
+  const warning = loads.filter((l) => l >= 60 && l < 85).length;
+  const critical = loads.filter((l) => l >= 85).length;
+
   const tile = (slot: number, width: number, height: number) => {
     const isSelected = slot === selected;
     switch (layout[slot]) {
@@ -55,7 +67,7 @@ export function Dashboard({
       case 'mem':
         return <MemTile width={width} height={height} mem={sample.mem} selected={isSelected} theme={theme} />;
       case 'net':
-        return <NetTile width={width} height={height} net={sample.net} rxHist={hist.rx} txHist={hist.tx} selected={isSelected} phase={phase} theme={theme} />;
+        return <NetTile width={width} height={height} net={sample.net} netAll={sample.netAll} rxHist={hist.rx} txHist={hist.tx} selected={isSelected} phase={phase} theme={theme} />;
       case 'disk':
         return <DiskTile width={width} height={height} disk={sample.disk} fsio={sample.fsio} selected={isSelected} theme={theme} />;
       case 'proc':
@@ -65,12 +77,26 @@ export function Dashboard({
 
   return (
     <Box flexDirection="column" width={columns} height={rows}>
+      {theme.bg && (
+        // Ink's Box has no backgroundColor — paint the mode's background as a
+        // layer of space-filled Text rows behind the dashboard content.
+        <Box position="absolute" flexDirection="column" width={columns} height={rows}>
+          {Array.from({ length: rows }, (_, i) => (
+            <Text key={i} backgroundColor={theme.bg}>{' '.repeat(columns)}</Text>
+          ))}
+        </Box>
+      )}
       <Box height={1} justifyContent="space-between" paddingX={1}>
           <Text bold color={resolveColor(theme, 'brand')}>
             {`qtop v${VERSION}`}
           </Text>
-        <Text dimColor>
-          {os.hostname()} · up {fmtUptime(os.uptime())}
+      <Text wrap="truncate-end">
+        <Text color={resolveColor(theme, 'ok')}>⬢ {healthy}</Text>
+        <Text dimColor> healthy  </Text>
+        <Text color={resolveColor(theme, 'warn')}>⬢ {warning}</Text>
+        <Text dimColor> warning  </Text>
+        <Text color={resolveColor(theme, 'crit')}>⬢ {critical}</Text>
+        <Text dimColor> critical · {os.hostname()} · up {fmtUptime(os.uptime())}</Text>
         </Text>
         <Text color={paused ? resolveColor(theme, 'warn') : undefined}>
           {paused ? '⏸ PAUSED · ' : ''}{clock}
@@ -93,7 +119,7 @@ export function Dashboard({
       {tile(5, columns, procH)}
 
       <Box height={1} paddingX={1}>
-        <Text dimColor>q quit · space pause · t theme ({theme.label}) · tab select tile · ←↑↓→ move tile</Text>
+        <Text dimColor>q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · ⬢ node hive</Text>
       </Box>
     </Box>
   );
@@ -109,16 +135,8 @@ export function App({ initialTheme = COLOR_THEME }: AppProps) {
   const { sample, meta, hist, paused, setPaused } = useStats(1000);
   const { columns, rows } = useTerminalSize();
   const [tiles, setTiles] = useState<TileState>({ layout: DEFAULT_LAYOUT, sel: 0 });
-  const [phase, setPhase] = useState(0);
   const [themeName, setThemeName] = useState<ThemeName>(initialTheme.name);
   const theme = getTheme(themeName);
-
-  // animate the 3-D waves (~8 fps); freeze while sampling is paused
-  useEffect(() => {
-    if (paused) return;
-    const id = setInterval(() => setPhase((p) => p + 0.45), 120);
-    return () => clearInterval(id);
-  }, [paused]);
 
   useInput((input, key) => {
     if (input === 'q' || key.escape) exit();
@@ -134,10 +152,10 @@ export function App({ initialTheme = COLOR_THEME }: AppProps) {
   });
 
   if (columns < 80 || rows < 24) {
-    return <Text color={resolveColor(theme, 'crit')}>qtop needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
+    return <Text color={resolveColor(theme, 'crit')} backgroundColor={theme.bg}>qtop needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
   }
   if (!sample || !meta) {
-    return <Text color={resolveColor(theme, 'rx')}>qtop: collecting stats…</Text>;
+    return <Text color={resolveColor(theme, 'rx')} backgroundColor={theme.bg}>qtop: collecting stats…</Text>;
   }
 
   return (
@@ -150,8 +168,7 @@ export function App({ initialTheme = COLOR_THEME }: AppProps) {
       rows={rows}
       layout={tiles.layout}
       selected={tiles.sel}
-      phase={phase}
-        theme={theme}
+      theme={theme}
     />
   );
 }

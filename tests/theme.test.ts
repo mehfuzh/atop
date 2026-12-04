@@ -1,26 +1,28 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ANSI_COLORS, ASCII_GLYPHS, COLOR_SLOTS, COLOR_THEME, DARK_THEME, THEME_NAMES, WHITE_THEME,
+  ANSI_COLORS, COLOR_SLOTS, COLOR_THEME, DARK_THEME, THEME_NAMES, UNICODE_GLYPHS, WHITE_THEME,
   getTheme, isAnsiColor, isThemeName, nextTheme, parseTheme, resolveColor, slotColor, tileColor,
 } from '../src/lib/theme.js';
 
-test('getTheme returns each theme and falls back to color', () => {
+test('getTheme returns each mode and falls back to color', () => {
   assert.equal(getTheme('color'), COLOR_THEME);
   assert.equal(getTheme('white'), WHITE_THEME);
   assert.equal(getTheme('dark'), DARK_THEME);
 });
 
-test('isThemeName accepts known names only', () => {
+test('isThemeName accepts the three modes only', () => {
+  assert.deepEqual(THEME_NAMES, ['white', 'dark', 'color']);
   for (const n of THEME_NAMES) assert.ok(isThemeName(n));
+  assert.ok(!isThemeName('hive'));
   assert.ok(!isThemeName('neon'));
   assert.ok(!isThemeName(''));
 });
 
-test('nextTheme cycles in order and wraps', () => {
-  assert.equal(nextTheme('color'), 'white');
+test('nextTheme cycles white → dark → color and wraps', () => {
   assert.equal(nextTheme('white'), 'dark');
   assert.equal(nextTheme('dark'), 'color');
+  assert.equal(nextTheme('color'), 'white');
 });
 
 test('parseTheme reads --theme=, --theme, -t and QTOP_THEME', () => {
@@ -43,14 +45,14 @@ test('argv wins over the environment', () => {
 
 test('tileColor uses per-tile colours, mono themes collapse to fg', () => {
   assert.equal(tileColor(COLOR_THEME, 'cpu'), 'green');
-  assert.equal(tileColor(WHITE_THEME, 'cpu'), 'white');
-  assert.equal(tileColor(DARK_THEME, 'gpu'), 'gray');
+  assert.equal(tileColor(WHITE_THEME, 'cpu'), 'black');
+  assert.equal(tileColor(DARK_THEME, 'gpu'), 'white');
 });
 
 test('resolveColor maps slots on color theme, collapses on mono', () => {
   assert.equal(resolveColor(COLOR_THEME, 'crit'), 'red');
-  assert.equal(resolveColor(WHITE_THEME, 'crit'), 'white');
-  assert.equal(resolveColor(DARK_THEME, 'crit'), 'gray');
+  assert.equal(resolveColor(WHITE_THEME, 'crit'), 'black');
+  assert.equal(resolveColor(DARK_THEME, 'crit'), 'white');
   assert.equal(resolveColor(COLOR_THEME, undefined), undefined);
   assert.equal(resolveColor(WHITE_THEME, undefined), undefined);
 });
@@ -78,13 +80,21 @@ test('mono themes paint every slot with their foreground', () => {
   }
 });
 
-test('mono themes use ASCII glyphs and ASCII marker/border', () => {
+test('every theme draws with block glyphs; mono themes keep classic marker/border', () => {
   for (const t of [WHITE_THEME, DARK_THEME]) {
     assert.equal(t.mono, true);
-    assert.equal(t.glyphs, ASCII_GLYPHS);
+    assert.equal(t.glyphs, UNICODE_GLYPHS);
     assert.equal(t.marker, '> ');
     assert.equal(t.borderStyle, 'classic');
   }
   assert.equal(COLOR_THEME.glyphs.ramp, '▁▂▃▄▅▆▇█');
-  assert.equal(COLOR_THEME.marker, '◆ ');
+  assert.equal(COLOR_THEME.marker, '⬢ ');
+});
+
+test('modes carry terminal backgrounds: white paper, dark terminal, color default', () => {
+  assert.equal(WHITE_THEME.bg, 'white');
+  assert.equal(WHITE_THEME.fg, 'black');
+  assert.equal(DARK_THEME.bg, 'black');
+  assert.equal(DARK_THEME.fg, 'white');
+  assert.equal(COLOR_THEME.bg, undefined);
 });

@@ -2,7 +2,8 @@ import React from 'react';
 import { Text } from 'ink';
 import type { GpuStats } from '../lib/stats.js';
 import { Tile } from './Tile.js';
-import { wave3d, loadSlot } from '../lib/graph.js';
+import { Hive, type HiveNode } from './Hive.js';
+import { loadSlot } from '../lib/graph.js';
 import { fmtBytes, padPct } from '../lib/format.js';
 import { COLOR_THEME, resolveColor, type Theme } from '../lib/theme.js';
 
@@ -17,12 +18,16 @@ interface Props {
   theme?: Theme;
 }
 
-export function GpuTile({ width, height, gpu, history, selected, phase = 0, theme = COLOR_THEME }: Props) {
+export function GpuTile({ width, height, gpu, selected, theme = COLOR_THEME }: Props) {
   const inner = width - 4;
-  const hasVram = gpu.vramTotal != null && gpu.vramUsed != null;
-  const waveH = Math.max(1, Math.min(4, height - 4 - (hasVram ? 1 : 0)));
+  const cells = Math.max(4, Math.min(20, inner));
+  const filled = gpu.util != null ? Math.round((gpu.util / 100) * cells) : 0;
+  const nodes: HiveNode[] = Array.from({ length: cells }, (_, i) => ({
+    key: `g${i}`,
+    load: i < filled ? gpu.util : 0,
+  }));
   return (
-    <Tile title="GPU" id="gpu" theme={theme} width={width} height={height} selected={selected}>
+    <Tile title="GPU · hive" id="gpu" theme={theme} width={width} height={height} selected={selected}>
       <Text wrap="truncate-end">
         {gpu.util != null && (
           <Text color={resolveColor(theme, loadSlot(gpu.util))} bold>{padPct(gpu.util)}% </Text>
@@ -30,9 +35,7 @@ export function GpuTile({ width, height, gpu, history, selected, phase = 0, them
         {gpu.name}
       </Text>
       {gpu.util != null ? (
-        wave3d(history, inner, waveH, phase, 100, theme.glyphs).map((row, i) => (
-          <Text key={`w${i}`} color={resolveColor(theme, loadSlot(gpu.util!))}>{row}</Text>
-        ))
+        <Hive nodes={nodes} width={inner} maxRows={Math.max(1, height - 5)} theme={theme} />
       ) : (
         <Text dimColor>utilization unavailable</Text>
       )}

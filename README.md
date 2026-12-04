@@ -4,16 +4,22 @@ A btop-like tiled system monitor for your terminal, built with TypeScript, Ink, 
 
 ![qtop screenshot](docs/screenshot.png)
 
-## Tiles
-- **CPU** — overall load, animated 3-D wave history, per-core bars
-- **GPU** — live utilization (macOS via `ioreg`, NVIDIA via `nvidia-smi`), VRAM when available
-- **Memory** — RAM + swap usage
-- **Network** — download/upload rates with auto-scaling 3-D waves
+## Hive style
+qtop's style is a **hive**: every monitored unit is a hexagon **node**, packed
+into interlocking offset rows and coloured by health — green `⬢` <60%,
+amber `⬢` <85%, red `⬢` ≥85%, grey `⬡` idle/unknown. The header rolls the whole
+cluster up: `⬢ healthy ⬢ warning ⬢ critical`. The hive style applies in all
+three display modes (white, dark, color).
 
-CPU/GPU/Network histories render as moving 3-D wave bars: solid front bars
-with a rippling back wall for depth, animated ~8×/s (frozen while paused).
-- **Disk** — root filesystem usage + read/write throughput
-- **Processes** — top processes by CPU
+## Tiles
+- **CPU** — Datadog-style hive blocks: one hexagon per core in a dense hexmap,
+  coloured by load, plus a health legend, busy-core count and per-core
+  honeycomb bars (`⬢⬢⬢⬡⬡`) when there's room
+- **GPU** — utilization hive (macOS via `ioreg`, NVIDIA via `nvidia-smi`), VRAM when available
+- **Memory** — RAM + swap honeycomb bars
+- **Network** — interface hive: one node per interface, lit by traffic; rates for the default iface
+- **Disk** — root filesystem honeycomb bar + read/write throughput
+- **Processes** — instance list, each row with a health hexagon, top by CPU
 
 Tiles are movable: `Tab` selects a tile (white border, ◆ marker) and the arrow
 keys swap it with the neighbouring tile in that direction. The slot sizes stay
@@ -37,14 +43,17 @@ npm install
 npm run dev
 ```
 
-## Themes
-Three built-in themes: `color` (default, btop-like colours and block glyphs),
-`white` and `dark` (one-colour, ASCII-only retro look). Pick one at launch:
+## Modes
+Three display modes, all in the hive style: `white` (light — black on a white
+background), `dark` (monochrome white-on-black 1990 terminal look) and `color`
+(default, btop-like colours with green/amber/red node health). All draw bars
+with block/hex glyphs; the mono modes keep classic ASCII borders. Pick one at
+launch:
 ```sh
-qtop --theme=dark      # or: qtop --theme dark / qtop -t dark
+qtop --theme=color     # or: qtop --theme color / qtop -t color
 QTOP_THEME=white qtop
 ```
-Press `t` at runtime to cycle through the themes.
+Press `t` at runtime to cycle through the modes (white → dark → color).
 
 All colours are **terminal colour slots**: themes only name the terminal's 16
 ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
@@ -56,7 +65,7 @@ their single foreground.
 ## Keys
 - `q` / `Esc` / `Ctrl+C` — quit
 - `space` — pause/resume sampling
-- `t` — cycle theme (color → white → dark)
+- `t` — cycle mode (white → dark → color)
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour)
 
@@ -86,6 +95,7 @@ Automated tests (Node's built-in test runner via tsx — no extra dependencies):
 npm test
 ```
 - `tests/format.test.ts` / `tests/graph.test.ts` — unit tests for formatting and graph rendering
+- `tests/hive.test.ts` — unit tests for the interlocking hive layout
 - `tests/layout.test.ts` — unit tests for tile moving/selection
 - `tests/stats.test.ts` — smoke test that collects real stats from this machine and checks they're sane
 

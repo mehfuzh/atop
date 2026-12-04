@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'ink';
 import type { Systeminformation as SI } from 'systeminformation';
 import { Tile } from './Tile.js';
-import { bar, loadSlot } from '../lib/graph.js';
+import { hiveBar, loadSlot } from '../lib/graph.js';
 import { fmtBytes, fmtRate, padPct } from '../lib/format.js';
 import { COLOR_THEME, resolveColor, type Theme } from '../lib/theme.js';
 
@@ -23,7 +23,7 @@ export function DiskTile({ width, height, disk, fsio, selected, theme = COLOR_TH
       {disk ? (
         <>
           <Text>
-            <Text color={resolveColor(theme, loadSlot(disk.use))}>{bar(disk.use, barW, theme.glyphs)}</Text> {padPct(disk.use)}%
+            <Text color={resolveColor(theme, loadSlot(disk.use))}>{hiveBar(disk.use, barW)}</Text> {padPct(disk.use)}%
           </Text>
           <Text wrap="truncate-end">
             {fmtBytes(disk.used)} / {fmtBytes(disk.size)} used

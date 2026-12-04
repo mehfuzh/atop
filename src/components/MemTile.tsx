@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'ink';
 import type { Systeminformation as SI } from 'systeminformation';
 import { Tile } from './Tile.js';
-import { bar, loadSlot } from '../lib/graph.js';
+import { hiveBar, loadSlot } from '../lib/graph.js';
 import { fmtBytes, padPct } from '../lib/format.js';
 import { COLOR_THEME, resolveColor, type Theme } from '../lib/theme.js';
 
@@ -24,7 +24,7 @@ export function MemTile({ width, height, mem, selected, theme = COLOR_THEME }: P
   return (
     <Tile title="Memory" id="mem" theme={theme} width={width} height={height} selected={selected}>
       <Text>
-        <Text color={resolveColor(theme, loadSlot(usedPct))}>{bar(usedPct, barW, theme.glyphs)}</Text> {padPct(usedPct)}%
+        <Text color={resolveColor(theme, loadSlot(usedPct))}>{hiveBar(usedPct, barW)}</Text> {padPct(usedPct)}%
       </Text>
       <Text wrap="truncate-end">
         {fmtBytes(used)} / {fmtBytes(mem.total)}  free {fmtBytes(mem.available)}
@@ -32,7 +32,7 @@ export function MemTile({ width, height, mem, selected, theme = COLOR_THEME }: P
       {mem.swaptotal > 0 && (
           <>
             <Text>
-              <Text color={resolveColor(theme, loadSlot(swapPct))}>{bar(swapPct, barW, theme.glyphs)}</Text> {padPct(swapPct)}%
+              <Text color={resolveColor(theme, loadSlot(swapPct))}>{hiveBar(swapPct, barW)}</Text> {padPct(swapPct)}%
             </Text>
           <Text wrap="truncate-end">
             swap {fmtBytes(mem.swapused)} / {fmtBytes(mem.swaptotal)}

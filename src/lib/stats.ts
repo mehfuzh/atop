@@ -16,6 +16,8 @@ export interface Sample {
   cpu: SI.CurrentLoadData;
   mem: SI.MemData;
   net: SI.NetworkStatsData | null;
+  /** every interface's stats — the network hive draws one node per iface */
+  netAll: SI.NetworkStatsData[];
   disk: SI.FsSizeData | null;
   fsio: SI.FsStatsData | null;
   procs: SI.ProcessesProcessData[];
@@ -69,10 +71,11 @@ export async function getMeta(): Promise<Meta> {
 }
 
 export async function collect(meta: Meta): Promise<Sample> {
-  const [cpu, mem, netArr, fsArr, fsio, procData, gpu] = await Promise.all([
+  const [cpu, mem, netArr, allNetArr, fsArr, fsio, procData, gpu] = await Promise.all([
     si.currentLoad(),
     si.mem(),
     si.networkStats(meta.iface || undefined).catch(() => []),
+    si.networkStats().catch(() => []),
     si.fsSize().catch(() => []),
     si.fsStats().catch(() => null),
     si.processes().catch(() => null),
@@ -88,6 +91,7 @@ export async function collect(meta: Meta): Promise<Sample> {
     cpu,
     mem,
     net: netArr[0] ?? null,
+    netAll: allNetArr,
     disk,
     fsio,
     procs,

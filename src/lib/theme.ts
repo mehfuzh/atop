@@ -20,15 +20,8 @@ export const UNICODE_GLYPHS: Glyphs = {
   wall: ['░', '▒'],
 };
 
-/** Plain ASCII set for the retro themes (no box-drawing/blocks). */
-export const ASCII_GLYPHS: Glyphs = {
-  ramp: '_.-~=+*#',
-  full: '#',
-  empty: '.',
-  wall: [':', ';'],
-};
-
-export type ThemeName = 'color' | 'white' | 'dark';
+/** The three display modes; the hive style is shared by all of them. */
+export type ThemeName = 'white' | 'dark' | 'color';
 
 /**
  * The terminal's 16 named colour slots (ANSI 0–7 and their bright variants).
@@ -85,6 +78,8 @@ export interface Theme {
   label: string;
   /** single colour used by the mono themes */
   mono: boolean;
+  /** terminal background colour for the whole dashboard; undefined = terminal default */
+  bg?: AnsiColor;
   /** terminal colour name behind every semantic slot */
   colors: Record<ColorSlot, AnsiColor>;
   /** main foreground colour */
@@ -134,7 +129,7 @@ function monoSlots(fg: AnsiColor, muted: AnsiColor, accent: AnsiColor): Record<C
   return slots;
 }
 
-/** Default theme: btop-like colours with block glyphs, all from terminal slots. */
+/** btop-like colours with block glyphs, all from terminal slots — the default mode. */
 export const COLOR_THEME: Theme = withSlots(
   {
     name: 'color',
@@ -142,7 +137,7 @@ export const COLOR_THEME: Theme = withSlots(
     mono: false,
     borderStyle: 'round',
     glyphs: UNICODE_GLYPHS,
-    marker: '◆ ',
+    marker: '⬢ ',
   },
   {
     fg: 'white',
@@ -163,42 +158,46 @@ export const COLOR_THEME: Theme = withSlots(
   }
 );
 
-/** One-colour "white" theme, like a plain `ls` listing: everything in white. */
+/** Light "white" mode: one-colour black-on-white, like paper. */
 export const WHITE_THEME: Theme = withSlots(
   {
     name: 'white',
     label: 'white',
     mono: true,
+    bg: 'white',
     borderStyle: 'classic',
-    glyphs: ASCII_GLYPHS,
+    glyphs: UNICODE_GLYPHS,
     marker: '> ',
   },
-  monoSlots('white', 'gray', 'white')
+  monoSlots('black', 'gray', 'black')
 );
 
-/** One-colour "dark" theme: dimmed, ASCII-only, retro terminal look. */
+/** Dark mode: white-on-black blocks, 1990 terminal look. */
 export const DARK_THEME: Theme = withSlots(
   {
     name: 'dark',
     label: 'dark',
     mono: true,
+    bg: 'black',
     borderStyle: 'classic',
-    glyphs: ASCII_GLYPHS,
+    glyphs: UNICODE_GLYPHS,
     marker: '> ',
   },
-  monoSlots('gray', 'gray', 'white')
+  monoSlots('white', 'gray', 'whiteBright')
 );
 
-/** Every theme, in cycle order. */
-export const THEME_NAMES: ThemeName[] = ['color', 'white', 'dark'];
+/** Every mode, in cycle order. */
+export const THEME_NAMES: ThemeName[] = ['white', 'dark', 'color'];
 
 export function isThemeName(value: string): value is ThemeName {
   return (THEME_NAMES as string[]).includes(value);
 }
 
-/** The theme with that name; unknown names fall back to the colour theme. */
+/** The theme with that name; unknown names fall back to the color mode. */
 export function getTheme(name: ThemeName): Theme {
   switch (name) {
+    case 'color':
+      return COLOR_THEME;
     case 'white':
       return WHITE_THEME;
     case 'dark':
@@ -217,6 +216,7 @@ export function nextTheme(name: ThemeName): ThemeName {
 /**
  * Resolve the theme from the command line and the environment.
  * Accepts `--theme=name`, `--theme name`, `-t name` and `QTOP_THEME`.
+ * Defaults to the color mode; the hive style applies in every mode.
  */
 export function parseTheme(argv: string[] = [], env?: string): Theme {
   for (let i = 0; i < argv.length; i++) {
