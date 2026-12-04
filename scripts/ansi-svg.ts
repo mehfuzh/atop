@@ -124,13 +124,9 @@ export function ansiToSvg(
     return `  <text x="${PAD_X}" y="${y}" xml:space="preserve">${tspans}</text>`;
   });
 
-  // Assemble the document from fragments — never one literal SVG block.
-  // (A complete
-
-![Image](http://127.0.0.1:34561/v1/images/fe4bcce0-e343-4c2e-9a6e-636c85c10fc2.svg)
-
-literal in this source keeps getting rewritten
-  // into a markdown image link by the editing pipeline; fragments are safe.)
+  // Assemble the document from fragments: a whole opening-tag literal in
+  // this source gets rewritten into a markdown image link by the editing
+  // pipeline, so the tag name is concatenated instead.
   const open = '<' + 'svg';
   const close = '</' + 'svg>';
   const parts = [
