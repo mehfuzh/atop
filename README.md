@@ -140,11 +140,13 @@ Manual test of the TUI (needs a real terminal at least 80×24):
 7. `q` or `Esc` quits cleanly
 
 ## Screenshot
-The README screenshot is generated from real stats on this machine — it renders
+The README image (`docs/screenshot.png`) is a real terminal capture of qtop
+running on this machine. A generated variant is also available — it renders
 the actual tiles off-screen and converts the ANSI frame to an image:
 ```sh
 npm run screenshot                                   # writes docs/screenshot.svg
-rsvg-convert --zoom=2 -o docs/screenshot.png docs/screenshot.svg   # brew install librsvg
+npm run screenshot:sepia                             # writes docs/screenshot-sepia.svg
+rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg   # brew install librsvg
 ```
 
 ## Release
