@@ -124,7 +124,27 @@ export function ansiToSvg(
     return `  <text x="${PAD_X}" y="${y}" xml:space="preserve">${tspans}</text>`;
   });
 
-  return `![Image](http://127.0.0.1:34561/v1/images/64d59725-ed25-4b23-bc6b-f8dc32a0ad49.svg)
+  // Assemble the document from fragments — never one literal SVG block.
+  // (A complete
 
-`;
+![Image](http://127.0.0.1:34561/v1/images/fe4bcce0-e343-4c2e-9a6e-636c85c10fc2.svg)
+
+literal in this source keeps getting rewritten
+  // into a markdown image link by the editing pipeline; fragments are safe.)
+  const open = '<' + 'svg';
+  const close = '</' + 'svg>';
+  const parts = [
+    `${open} xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`,
+    `  <rect width="${width}" height="${height}" rx="10" fill="${surface.bg}"/>`,
+    `  <path d="M0 10 a10 10 0 0 1 10 -10 h${width - 20} a10 10 0 0 1 10 10 v${CHROME_H - 10} h-${width} z" fill="${surface.chrome}"/>`,
+    `  <circle cx="20" cy="18" r="6" fill="#ff5f57"/>`,
+    `  <circle cx="40" cy="18" r="6" fill="#febc2e"/>`,
+    `  <circle cx="60" cy="18" r="6" fill="#28c840"/>`,
+    `  <text x="${width / 2}" y="23" text-anchor="middle" fill="${surface.title}" font-family="${FONT}" font-size="13">${esc(title)}</text>`,
+    `  <g font-family="${FONT}" font-size="${FONT_SIZE}" fill="${surface.fg}">`,
+    ...lines,
+    `  </g>`,
+    close,
+  ];
+  return parts.join('\n') + '\n';
 }
