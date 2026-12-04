@@ -1,8 +1,8 @@
 class Hivemon < Formula
   desc "Hivemon — an agentic process monitor: tiled system monitor TUI with live AI-agent sessions"
   homepage "https://github.com/mehfuzh/hivemon"
-  url "https://github.com/mehfuzh/hivemon/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "d0f33d5d8a457c1645cba9528b243d7e475cae63cc982061cea322baec415836"
+  url "https://github.com/mehfuzh/hivemon/archive/refs/tags/v0.3.0.tar.gz"
+  sha256 "17c119fd9ba0eb7225b335c63342f9ae4694de8394901405a2dbf6cd551c24e0"
   license "MIT"
 
   # Node ships npm; everything else (ink, react, cli-boxes,
