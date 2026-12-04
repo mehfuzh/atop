@@ -15,12 +15,14 @@ interface Props {
   rxHist: number[];
   txHist: number[];
   selected?: boolean;
+  /** slot number shown in the title (Ctrl+N toggles the tile) */
+  num?: number;
   /** kept for API compatibility; the hive updates with live samples */
   phase?: number;
   theme?: Theme;
 }
 
-export function NetTile({ width, height, net, netAll = [], selected, theme = COLOR_THEME }: Props) {
+export function NetTile({ width, height, net, netAll = [], selected, num, theme = COLOR_THEME }: Props) {
   const inner = width - 4;
   const ifaces = netAll.length > 0 ? netAll : net ? [net] : [];
   // node health from traffic: quiet links idle (⬡), busy links light up
@@ -31,10 +33,10 @@ export function NetTile({ width, height, net, netAll = [], selected, theme = COL
     return { key: n.iface, load: rate <= 0 ? 0 : Math.max(1, load), slot: load >= 85 ? 'crit' : load >= 60 ? 'warn' : 'ok' };
   });
   return (
-    <Tile title="Network · interfaces" id="net" theme={theme} width={width} height={height} selected={selected}>
+    <Tile title="Network" id="net" num={num} theme={theme} width={width} height={height} selected={selected}>
       {ifaces.length > 0 ? (
         <>
-          <Hive nodes={nodes} width={inner} maxRows={Math.max(1, height - 6)} theme={theme} />
+          <Hive nodes={nodes} width={inner} maxRows={Math.max(1, height - 5)} theme={theme} />
           {net && (
             <>
               <Text wrap="truncate-end">

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULT_LAYOUT, SLOT_COUNT, moveTile, cycleSelection, type TileState } from '../src/lib/layout.js';
+import { DEFAULT_LAYOUT, SLOT_COUNT, moveTile, cycleSelection, toggleTile, type TileState } from '../src/lib/layout.js';
 
 const initial = (): TileState => ({ layout: [...DEFAULT_LAYOUT], sel: 0 });
 
@@ -58,4 +58,28 @@ test('cycleSelection wraps forwards and backwards', () => {
   for (let i = 0; i < SLOT_COUNT; i++) s = cycleSelection(s);
   assert.equal(s.sel, 0);
   assert.equal(cycleSelection(initial(), true).sel, SLOT_COUNT - 1);
+});
+
+test('toggleTile hides and shows the tile in a slot', () => {
+  let s = toggleTile(initial(), 1); // Ctrl+2 -> gpu off
+  assert.deepEqual(s.hidden, ['gpu']);
+  assert.deepEqual(s.layout, DEFAULT_LAYOUT); // slot is kept
+  s = toggleTile(s, 1);
+  assert.deepEqual(s.hidden, []);
+});
+
+test('hidden follows the tile when it moves, and moving preserves hidden', () => {
+  let s = toggleTile(initial(), 0); // cpu off
+  s = moveTile(s, 'right'); // cpu now in slot 1
+  assert.deepEqual(s.hidden, ['cpu']);
+  s = toggleTile(s, 1); // Ctrl+2 turns the (moved) cpu back on
+  assert.deepEqual(s.hidden, []);
+});
+
+test('toggleTile ignores out-of-range slots and does not mutate', () => {
+  const s = initial();
+  assert.equal(toggleTile(s, 6), s);
+  assert.equal(toggleTile(s, -1), s);
+  toggleTile(s, 0);
+  assert.equal(s.hidden, undefined);
 });

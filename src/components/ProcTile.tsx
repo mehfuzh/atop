@@ -11,6 +11,8 @@ interface Props {
   height: number;
   procs: SI.ProcessesProcessData[];
   selected?: boolean;
+  /** slot number shown in the title (Ctrl+N toggles the tile) */
+  num?: number;
   theme?: Theme;
   /** active filter query (f) */
   filter?: string;
@@ -25,14 +27,14 @@ interface Props {
 }
 
 export function ProcTile({
-  width, height, procs, selected, theme = COLOR_THEME,
+  width, height, procs, selected, num, theme = COLOR_THEME,
   filter = '', filtering = false, cursor = -1, killTarget = null, notice = null,
 }: Props) {
   const inner = width - 4;
   const footer = killTarget
     ? `kill ${killTarget.pid} (${killTarget.name})? y/n`
     : notice;
-  const maxRows = Math.max(1, height - 4 - (footer ? 1 : 0));
+  const maxRows = Math.max(1, height - 3 - (footer ? 1 : 0));
   // fixed columns: marker(3) + pid(7) + gap(1) + name(15) + gap(1) + cpu(6) + mem(6) + gap(2) + user(9)
   const nameW = 15; // Linux comm names are capped at 15 chars
   const cmdW = Math.max(8, inner - 50); // command line gets the rest
@@ -42,7 +44,7 @@ export function ProcTile({
   const rows = filtered.slice(start, start + maxRows);
 
   const title =
-    'Processes · instances by CPU' +
+    'Processes' +
     (filtering || filter ? ` · filter: ${filter}${filtering ? '▏' : ''}` : '');
 
   const header =
@@ -55,7 +57,7 @@ export function ProcTile({
     'USER';
 
   return (
-    <Tile title={title} id="proc" theme={theme} width={width} height={height} selected={selected}>
+    <Tile title={title} id="proc" num={num} theme={theme} width={width} height={height} selected={selected}>
       <Text dimColor wrap="truncate-end">{header}</Text>
       {rows.map((p, i) => {
         const isCursor = selected && start + i === cursor;

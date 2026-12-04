@@ -82,6 +82,10 @@ semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 - `t` — switch mode (auto ↔ color)
 - `a` — re-sync the monochrome palette to the terminal's background
 - `Tab` / `Shift+Tab` — select next/previous tile
+- `Ctrl+1`…`Ctrl+6` (plain `1`…`6` also works) — turn the tile in that slot
+  off/on; slot numbers are shown in the tile titles (`1·CPU …`). A hidden
+  tile keeps its slot as a dim placeholder and can still be selected/moved;
+  `f` turns the Processes tile back on automatically
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour);
   with the Processes tile selected, `↑`/`↓` move the process cursor instead
 - `f` — filter processes (matches command line, name, PID or user; Enter keeps the filter,

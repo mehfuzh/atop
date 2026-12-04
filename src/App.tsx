@@ -9,8 +9,9 @@ import { MemTile } from './components/MemTile.js';
 import { NetTile } from './components/NetTile.js';
 import { DiskTile } from './components/DiskTile.js';
 import { ProcTile } from './components/ProcTile.js';
+import { Tile } from './components/Tile.js';
 import { fmtUptime } from './lib/format.js';
-import { DEFAULT_LAYOUT, moveTile, cycleSelection, type TileId, type TileState, type Dir } from './lib/layout.js';
+import { DEFAULT_LAYOUT, moveTile, cycleSelection, toggleTile, TILE_NAMES, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
 import { COLOR_THEME, monoThemeFor, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
 import { detectBackground, type Background } from './lib/terminal.js';
@@ -29,6 +30,8 @@ export interface DashboardProps {
   layout?: TileId[];
   /** selected slot, or -1 for no selection highlight */
   selected?: number;
+  /** tiles turned off (Ctrl+1..6) — drawn as dim placeholders in their slot */
+  hidden?: TileId[];
   /** animation phase in radians (kept for compatibility; hives pulse with samples) */
   phase?: number;
   /** display mode (auto/color); the hive style applies in both */
@@ -48,7 +51,7 @@ export interface DashboardProps {
 /** Pure layout: everything the dashboard draws, with no hooks or I/O. */
 export function Dashboard({
   sample, meta, hist, paused, columns, rows,
-  layout = DEFAULT_LAYOUT, selected = -1, phase = 0, theme = COLOR_THEME,
+  layout = DEFAULT_LAYOUT, selected = -1, hidden = [], phase = 0, theme = COLOR_THEME,
   procFilter = '', procFiltering = false, procCursor = -1, killTarget = null, procNotice = null,
 }: DashboardProps) {
   const leftW = Math.floor(columns * 0.62);
@@ -72,19 +75,28 @@ export function Dashboard({
 
   const tile = (slot: number, width: number, height: number) => {
     const isSelected = slot === selected;
-    switch (layout[slot]) {
+    const id = layout[slot];
+    // turned-off tile: keep the slot, draw a dim placeholder with its number
+    if (hidden.includes(id)) {
+      return (
+        <Tile title={`${TILE_NAMES[id]} · off`} id={id} num={slot + 1} theme={theme} width={width} height={height} selected={isSelected}>
+          <Text dimColor>ctrl+{slot + 1} to show</Text>
+        </Tile>
+      );
+    }
+    switch (id) {
       case 'cpu':
-        return <CpuTile width={width} height={height} brand={meta.cpuBrand} load={sample.cpu} history={hist.cpu} selected={isSelected} phase={phase} theme={theme} />;
+        return <CpuTile width={width} height={height} brand={meta.cpuBrand} load={sample.cpu} history={hist.cpu} selected={isSelected} num={slot + 1} phase={phase} theme={theme} />;
       case 'gpu':
-        return <GpuTile width={width} height={height} gpu={sample.gpu} history={hist.gpu} selected={isSelected} phase={phase} theme={theme} />;
+        return <GpuTile width={width} height={height} gpu={sample.gpu} history={hist.gpu} selected={isSelected} num={slot + 1} phase={phase} theme={theme} />;
       case 'mem':
-        return <MemTile width={width} height={height} mem={sample.mem} selected={isSelected} theme={theme} />;
+        return <MemTile width={width} height={height} mem={sample.mem} selected={isSelected} num={slot + 1} theme={theme} />;
       case 'net':
-        return <NetTile width={width} height={height} net={sample.net} netAll={sample.netAll} rxHist={hist.rx} txHist={hist.tx} selected={isSelected} phase={phase} theme={theme} />;
+        return <NetTile width={width} height={height} net={sample.net} netAll={sample.netAll} rxHist={hist.rx} txHist={hist.tx} selected={isSelected} num={slot + 1} phase={phase} theme={theme} />;
       case 'disk':
-        return <DiskTile width={width} height={height} disk={sample.disk} fsio={sample.fsio} selected={isSelected} theme={theme} />;
+        return <DiskTile width={width} height={height} disk={sample.disk} fsio={sample.fsio} selected={isSelected} num={slot + 1} theme={theme} />;
       case 'proc':
-        return <ProcTile width={width} height={height} procs={sample.procs} selected={isSelected} theme={theme} filter={procFilter} filtering={procFiltering} cursor={procCursor} killTarget={killTarget} notice={procNotice} />;
+        return <ProcTile width={width} height={height} procs={sample.procs} selected={isSelected} num={slot + 1} theme={theme} filter={procFilter} filtering={procFiltering} cursor={procCursor} killTarget={killTarget} notice={procNotice} />;
     }
   };
 
@@ -123,7 +135,7 @@ export function Dashboard({
       {tile(5, columns, procH)}
 
       <Box height={1} paddingX={1}>
-        <Text dimColor wrap="truncate-end">q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · f filter · k kill · ⬢ node hive</Text>
+        <Text dimColor wrap="truncate-end">q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · ctrl+1-6 tile on/off · f filter · k kill · ⬢ node hive</Text>
       </Box>
     </Box>
   );
@@ -192,9 +204,21 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
     if (input === ' ') setPaused((p) => !p);
     if (input === 't') setThemeName((n) => nextTheme(n));
     if (input === 'a') void detectBackground().then((b) => { setBg(b); setThemeName('auto'); });
+    // Ctrl+1..6 toggles the tile in that slot. Most terminals send Ctrl+digit
+    // as the plain digit, so bare 1..6 works too (the filter prompt above
+    // still takes digits as text).
+    if (!key.meta && /^[1-6]$/.test(input)) {
+      setTiles((t) => toggleTile(t, Number(input) - 1));
+      return;
+    }
     if (input === 'f') {
       setFiltering(true);
-      setTiles((t) => ({ ...t, sel: t.layout.indexOf('proc') }));
+      // filtering needs the Processes tile visible — turn it back on if off
+      setTiles((t) => {
+        const slot = t.layout.indexOf('proc');
+        const next = t.hidden?.includes('proc') ? toggleTile(t, slot) : t;
+        return { ...next, sel: slot };
+      });
       return;
     }
     const procSelected = tiles.layout[tiles.sel] === 'proc';
@@ -239,6 +263,7 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
       rows={rows}
       layout={tiles.layout}
       selected={tiles.sel}
+        hidden={tiles.hidden}
       theme={theme}
       procFilter={procFilter}
       procFiltering={filtering}

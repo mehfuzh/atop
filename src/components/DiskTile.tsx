@@ -12,14 +12,16 @@ interface Props {
   disk: SI.FsSizeData | null;
   fsio: SI.FsStatsData | null;
   selected?: boolean;
+  /** slot number shown in the title (Ctrl+N toggles the tile) */
+  num?: number;
   theme?: Theme;
 }
 
-export function DiskTile({ width, height, disk, fsio, selected, theme = COLOR_THEME }: Props) {
+export function DiskTile({ width, height, disk, fsio, selected, num, theme = COLOR_THEME }: Props) {
   const inner = width - 4;
   const barW = Math.max(4, inner - 6);
   return (
-    <Tile title={`Disk${disk ? ` · ${disk.mount}` : ''}`} id="disk" theme={theme} width={width} height={height} selected={selected}>
+    <Tile title={`Disk${disk ? ` · ${disk.mount}` : ''}`} id="disk" num={num} theme={theme} width={width} height={height} selected={selected}>
       {disk ? (
         <>
           <Text>
