@@ -5,7 +5,7 @@ export interface KillTarget {
   name: string;
 }
 
-/** Case-insensitive filter over pid, command name and user; empty query = all. */
+/** Case-insensitive filter over pid, name, command line and user; empty query = all. */
 export function filterProcs(
   procs: SI.ProcessesProcessData[],
   query: string
@@ -16,6 +16,7 @@ export function filterProcs(
     (p) =>
       String(p.pid).includes(q) ||
       p.name.toLowerCase().includes(q) ||
+      (p.command ?? '').toLowerCase().includes(q) ||
       (p.user ?? '').toLowerCase().includes(q)
   );
 }

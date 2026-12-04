@@ -23,6 +23,15 @@ test('filterProcs matches pid and user', () => {
   assert.deepEqual(filterProcs(procs, 'root').map((p) => p.pid), [1]);
 });
 
+test('filterProcs matches the command line', () => {
+  const withCmd = [
+    { ...proc(7, 'node'), command: 'node /home/slp/app/server.js --port 3000' },
+    procs[1], // no command field — must not throw
+  ];
+  assert.deepEqual(filterProcs(withCmd, 'server.js').map((p) => p.pid), [7]);
+  assert.deepEqual(filterProcs(withCmd, '--PORT').map((p) => p.pid), [7]);
+});
+
 test('filterProcs with no match returns an empty list', () => {
   assert.deepEqual(filterProcs(procs, 'nope'), []);
 });

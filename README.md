@@ -19,9 +19,10 @@ display modes (auto, color).
 - **Memory** — RAM + swap honeycomb bars
 - **Network** — interface hive: one node per interface, lit by traffic; rates for the default iface
 - **Disk** — root filesystem honeycomb bar + read/write throughput
-- **Processes** — instance list, each row with a health hexagon, top by CPU;
-  press `f` to filter (by name, PID or user), `↑`/`↓` to pick a row and `k` to
-  kill it (SIGTERM, after a `y/n` confirmation)
+- **Processes** — instance list, each row with a health hexagon, process name
+  and full command line in separate columns, top by CPU; press `f` to filter
+  (by command, name, PID or user), `↑`/`↓` to pick a row and `k` to kill it
+  (SIGTERM, after a `y/n` confirmation)
 
 Tiles are movable: `Tab` selects a tile (white border, ◆ marker) and the arrow
 keys swap it with the neighbouring tile in that direction. The slot sizes stay
@@ -83,7 +84,7 @@ semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour);
   with the Processes tile selected, `↑`/`↓` move the process cursor instead
-- `f` — filter processes (matches name, PID or user; Enter keeps the filter,
+- `f` — filter processes (matches command line, name, PID or user; Enter keeps the filter,
   Esc clears it); `↑`/`↓` navigate the filtered list even while typing, and
   the pick stays on the same process as the list re-sorts
 - `k` — kill the highlighted process (sends SIGTERM after `y/n` confirmation);

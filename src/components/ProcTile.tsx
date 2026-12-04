@@ -33,8 +33,9 @@ export function ProcTile({
     ? `kill ${killTarget.pid} (${killTarget.name})? y/n`
     : notice;
   const maxRows = Math.max(1, height - 4 - (footer ? 1 : 0));
-  // fixed columns: marker(3) + pid(7) + gap(1) + cpu(6) + mem(6) + gap(2) + user(9)
-  const nameW = Math.max(8, inner - 34);
+  // fixed columns: marker(3) + pid(7) + gap(1) + name(15) + gap(1) + cpu(6) + mem(6) + gap(2) + user(9)
+  const nameW = 15; // Linux comm names are capped at 15 chars
+  const cmdW = Math.max(8, inner - 50); // command line gets the rest
   const filtered = filterProcs(procs, filter);
   // scroll so the cursor row stays visible
   const start = cursor >= maxRows ? cursor - maxRows + 1 : 0;
@@ -47,7 +48,8 @@ export function ProcTile({
   const header =
     '   ' +
     'PID'.padStart(7) + ' ' +
-    'NAME'.padEnd(nameW) +
+    'NAME'.padEnd(nameW) + ' ' +
+    'COMMAND'.padEnd(cmdW) +
     'CPU%'.padStart(6) +
     'MEM%'.padStart(6) + '  ' +
     'USER';
@@ -57,12 +59,15 @@ export function ProcTile({
       <Text dimColor wrap="truncate-end">{header}</Text>
       {rows.map((p, i) => {
         const isCursor = selected && start + i === cursor;
+        // full command line (btop-style); blank when unavailable — name has its own column
+        const cmd = (p.command ?? '').trim();
         return (
           <Text key={p.pid} wrap="truncate-end" inverse={isCursor} bold={isCursor}>
             <Text color={theme.accent}>{isCursor ? '❯' : ' '}</Text>
             <Text color={resolveColor(theme, cpuSlot(p.cpu) ?? 'ok')}>{HIVE_FULL}</Text>{' '}
             {String(p.pid).padStart(7)}{' '}
-            {p.name.slice(0, nameW).padEnd(nameW)}
+            {p.name.slice(0, nameW).padEnd(nameW)}{' '}
+            {cmd.slice(0, cmdW).padEnd(cmdW)}
             <Text color={resolveColor(theme, cpuSlot(p.cpu))}>{p.cpu.toFixed(1).padStart(6)}</Text>
             {p.mem.toFixed(1).padStart(6)}{'  '}
             {(p.user ?? '').slice(0, 9).padEnd(9)}
