@@ -118,18 +118,18 @@ to an unrelated package, so the package is published as `atop-tui`.)
 Requires Node.js 18+ and npm. Downloads the release source, builds it, and
 links the `atop` command globally:
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | bash
 ```
 Pick a specific release with `ATOP_VERSION` (defaults to `v0.2.0`):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | ATOP_VERSION=v0.2.0 bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | ATOP_VERSION=v0.2.0 bash
 ```
 The installer also asks whether to enable **agent telemetry** for the Agents
 tile — answering `y` appends the Claude Code OTLP exports to your `~/.zshrc`
 (or `~/.bashrc`), only if they aren't there already. Pre-answer it with
 `ATOP_TELEMETRY=yes` (or `no` to skip the prompt):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | ATOP_TELEMETRY=yes bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | ATOP_TELEMETRY=yes bash
 ```
 Then run `atop` from any terminal (at least 80×24). To uninstall: `npm unlink -g atop-tui`.
 
@@ -165,7 +165,7 @@ back to auto).
 
 All colours are **terminal colour slots**: themes only name the terminal's 16
 ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
-so your terminal's palette decides how qtop looks. The drawing code asks for a
+so your terminal's palette decides how atop looks. The drawing code asks for a
 semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 `src/lib/theme.ts` maps it to a colour.
 
@@ -248,7 +248,7 @@ rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg   #
 ```
 
 ## Release
-Tagged releases live at https://github.com/mehfuzh/qtop/releases.
+Tagged releases live at https://github.com/mehfuzh/atop/releases.
 To cut a new one: bump `version` in `package.json`, update `ATOP_VERSION`'s
 default in `install.sh`, commit, then push the tag:
 

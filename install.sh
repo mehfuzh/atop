@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # atop installer: fetch a release tarball from GitHub, build, and link `atop`.
-#   curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | bash
 # Override the release with ATOP_VERSION=v0.2.0 (QTOP_VERSION still works).
 # Pre-answer the agent-telemetry prompt with ATOP_TELEMETRY=yes|no.
 set -euo pipefail
 
-REPO="mehfuzh/qtop"
+REPO="mehfuzh/atop"
 VERSION="${ATOP_VERSION:-${QTOP_VERSION:-v0.2.0}}"
 
 die() { echo "atop install: $*" >&2; exit 1; }
@@ -55,10 +55,10 @@ trap 'rm -rf "$tmp"' EXIT
 
 url="https://codeload.github.com/$REPO/tar.gz/refs/tags/$VERSION"
 echo "Downloading atop ${VERSION}…"
-curl -fsSL "$url" -o "$tmp/qtop.tar.gz" || die "download failed: $url (does the tag exist?)"
-tar -xzf "$tmp/qtop.tar.gz" -C "$tmp"
+curl -fsSL "$url" -o "$tmp/atop.tar.gz" || die "download failed: $url (does the tag exist?)"
+tar -xzf "$tmp/atop.tar.gz" -C "$tmp"
 
-src="$tmp/qtop-${VERSION#v}"
+src="$tmp/atop-${VERSION#v}"
 [ -d "$src" ] || die "unexpected archive layout"
 cd "$src"
 

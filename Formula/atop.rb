@@ -1,8 +1,8 @@
 class Atop < Formula
   desc "Atop — an agentic process monitor: tiled system monitor TUI with live AI-agent sessions"
-  homepage "https://github.com/mehfuzh/qtop"
-  url "https://github.com/mehfuzh/qtop/archive/refs/tags/v0.2.0.tar.gz"
-  sha256 "2cec4ebe258ed22ddacf5684dd1332293d3dbe2417a377871413c838e33bd4d4"
+  homepage "https://github.com/mehfuzh/atop"
+  url "https://github.com/mehfuzh/atop/archive/refs/tags/v0.2.0.tar.gz"
+  sha256 "d0f33d5d8a457c1645cba9528b243d7e475cae63cc982061cea322baec415836"
   license "MIT"
 
   # Node ships npm; everything else (ink, react, cli-boxes,
