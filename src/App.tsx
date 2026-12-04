@@ -12,8 +12,8 @@ import { ProcTile } from './components/ProcTile.js';
 import { fmtUptime } from './lib/format.js';
 import { DEFAULT_LAYOUT, moveTile, cycleSelection, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
-import { COLOR_THEME, getTheme, nextTheme, resolveColor, themeForBackground, type Theme, type ThemeName } from './lib/theme.js';
-import { detectBackground } from './lib/terminal.js';
+import { COLOR_THEME, colorThemeFor, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
+import { detectBackground, type Background } from './lib/terminal.js';
 import { loadSlot } from './lib/graph.js';
 import { VERSION } from './lib/version.js';
 
@@ -30,7 +30,7 @@ export interface DashboardProps {
   selected?: number;
   /** animation phase in radians (kept for compatibility; hives pulse with samples) */
   phase?: number;
-  /** display mode (white/dark/color); the hive style applies in all of them */
+  /** display mode (auto/color); the hive style applies in both */
   theme?: Theme;
 }
 
@@ -78,15 +78,6 @@ export function Dashboard({
 
   return (
     <Box flexDirection="column" width={columns} height={rows}>
-      {theme.bg && (
-        // Ink's Box has no backgroundColor — paint the mode's background as a
-        // layer of space-filled Text rows behind the dashboard content.
-        <Box position="absolute" flexDirection="column" width={columns} height={rows}>
-          {Array.from({ length: rows }, (_, i) => (
-            <Text key={i} backgroundColor={theme.bg}>{' '.repeat(columns)}</Text>
-          ))}
-        </Box>
-      )}
       <Box height={1} justifyContent="space-between" paddingX={1}>
           <Text bold color={resolveColor(theme, 'brand')}>
             {`qtop v${VERSION}`}
@@ -127,23 +118,30 @@ export function Dashboard({
 }
 
 export interface AppProps {
-  /** theme chosen on the command line / from QTOP_THEME */
-  initialTheme?: Theme;
+  /** display mode chosen on the command line / from QTOP_THEME */
+  mode?: ThemeName;
+  /** detected terminal background; auto mode adapts its slots to it */
+  background?: Background;
 }
 
-export function App({ initialTheme = COLOR_THEME }: AppProps) {
+export function App({ mode = 'auto', background = 'dark' }: AppProps) {
   const { exit } = useApp();
   const { sample, meta, hist, paused, setPaused } = useStats(1000);
   const { columns, rows } = useTerminalSize();
   const [tiles, setTiles] = useState<TileState>({ layout: DEFAULT_LAYOUT, sel: 0 });
-  const [themeName, setThemeName] = useState<ThemeName>(initialTheme.name);
-  const theme = getTheme(themeName);
+  const [themeName, setThemeName] = useState<ThemeName>(mode);
+  const [bg, setBg] = useState<Background>(background);
+  // Neither mode paints a background: the terminal keeps its own colour
+  // (sepia, white, dark, …); auto picks readable text slots for it.
+  const theme: Theme = themeName === 'auto'
+    ? { ...colorThemeFor(bg), label: 'auto' }
+    : COLOR_THEME;
 
   useInput((input, key) => {
     if (input === 'q' || key.escape) exit();
     if (input === ' ') setPaused((p) => !p);
     if (input === 't') setThemeName((n) => nextTheme(n));
-    if (input === 'a') void detectBackground().then((bg) => setThemeName(themeForBackground(bg).name));
+    if (input === 'a') void detectBackground().then((b) => { setBg(b); setThemeName('auto'); });
     if (key.tab) setTiles((t) => cycleSelection(t, key.shift));
     const dir: Dir | null = key.upArrow ? 'up'
       : key.downArrow ? 'down'
@@ -154,10 +152,10 @@ export function App({ initialTheme = COLOR_THEME }: AppProps) {
   });
 
   if (columns < 80 || rows < 24) {
-    return <Text color={resolveColor(theme, 'crit')} backgroundColor={theme.bg}>qtop needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
+    return <Text color={resolveColor(theme, 'crit')}>qtop needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
   }
   if (!sample || !meta) {
-    return <Text color={resolveColor(theme, 'rx')} backgroundColor={theme.bg}>qtop: collecting stats…</Text>;
+    return <Text color={resolveColor(theme, 'rx')}>qtop: collecting stats…</Text>;
   }
 
   return (

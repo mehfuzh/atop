@@ -8,8 +8,8 @@ A btop-like tiled system monitor for your terminal, built with TypeScript, Ink, 
 qtop's style is a **hive**: every monitored unit is a hexagon **node**, packed
 into interlocking offset rows and coloured by health — green `⬢` <60%,
 amber `⬢` <85%, red `⬢` ≥85%, grey `⬡` idle/unknown. The header rolls the whole
-cluster up: `⬢ healthy ⬢ warning ⬢ critical`. The hive style applies in all
-three display modes (white, dark, color).
+cluster up: `⬢ healthy ⬢ warning ⬢ critical`. The hive style applies in both
+display modes (auto, color).
 
 ## Tiles
 - **CPU** — Datadog-style hive blocks: one hexagon per core in a dense hexmap,
@@ -44,36 +44,36 @@ npm run dev
 ```
 
 ## Modes
-Three display modes, all in the hive style: `white` (light — black on a white
-background), `dark` (monochrome white-on-black 1990 terminal look) and `color`
-(btop-like colours with green/amber/red node health). All draw bars
-with block/hex glyphs; the mono modes keep classic ASCII borders.
+Two display modes, both in the hive style: `auto` (the default — adapts the
+color palette to your terminal's background) and `color` (fixed btop-like
+colours with green/amber/red node health). Both draw bars with block/hex glyphs.
 
-By default qtop runs in **auto** mode: it asks your terminal for its background
-colour (OSC 11), falling back to `COLORFGBG` and then the macOS light/dark
-appearance, and syncs the black/white mono mode to match — black-on-white on a
-light terminal, white-on-black on a dark one. Pick a mode explicitly at launch
-to override:
+In **auto** mode qtop asks your terminal for its background colour (OSC 11),
+falling back to `COLORFGBG` and then the macOS light/dark appearance, and
+adapts the **color** palette to match — dark text slots on a light terminal,
+light text slots on a dark one. Neither mode paints its own background, so
+your terminal's colour (sepia, white, dark, solarized, …) shows through and
+every text slot stays readable on it. Pick a mode explicitly at launch to
+override:
 ```sh
 qtop --theme=color     # or: qtop --theme color / qtop -t color
-QTOP_THEME=white qtop
+QTOP_THEME=color qtop
 qtop --theme=auto      # same as the default
 ```
-Press `t` at runtime to cycle through the modes (white → dark → color), or `a`
-to re-sync the mono mode to the terminal's current background.
+Press `t` at runtime to switch modes (auto ↔ color), or `a` to re-detect the
+terminal's background and re-sync the palette to it (switches back to auto).
 
 All colours are **terminal colour slots**: themes only name the terminal's 16
 ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
 so your terminal's palette decides how qtop looks. The drawing code asks for a
 semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
-`src/lib/theme.ts` maps it to a colour; the mono themes collapse every slot to
-their single foreground.
+`src/lib/theme.ts` maps it to a colour.
 
 ## Keys
 - `q` / `Esc` / `Ctrl+C` — quit
 - `space` — pause/resume sampling
-- `t` — cycle mode (white → dark → color)
-- `a` — auto-sync black/white to the terminal's background
+- `t` — switch mode (auto ↔ color)
+- `a` — re-sync the color palette to the terminal's background
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour)
 

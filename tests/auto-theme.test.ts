@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLOR_THEME, DARK_THEME, WHITE_THEME, parseThemeRequest, themeForBackground } from '../src/lib/theme.js';
+import { COLOR_THEME, LIGHT_COLOR_THEME, colorThemeFor, parseThemeRequest, themeForBackground } from '../src/lib/theme.js';
 import { backgroundFromColorFgbg, isLightColor, parseOsc11 } from '../src/lib/terminal.js';
 
 test('parseThemeRequest defaults to auto and reads explicit modes', () => {
@@ -10,22 +10,36 @@ test('parseThemeRequest defaults to auto and reads explicit modes', () => {
   assert.equal(parseThemeRequest(['-t', 'auto']), 'auto');
   assert.equal(parseThemeRequest([], 'auto'), 'auto');
   assert.equal(parseThemeRequest(['--theme=color']), 'color');
-  assert.equal(parseThemeRequest(['--theme', 'dark']), 'dark');
-  assert.equal(parseThemeRequest(['-t', 'white']), 'white');
-  assert.equal(parseThemeRequest([], 'white'), 'white');
+  assert.equal(parseThemeRequest(['--theme', 'color']), 'color');
+  assert.equal(parseThemeRequest(['-t', 'color']), 'color');
+  assert.equal(parseThemeRequest([], 'color'), 'color');
 });
 
 test('parseThemeRequest: unknown values fall back to auto, argv wins over env', () => {
   assert.equal(parseThemeRequest(['--theme=garbage']), 'auto');
   assert.equal(parseThemeRequest([], 'garbage'), 'auto');
-  assert.equal(parseThemeRequest(['--theme=dark'], 'white'), 'dark');
+  assert.equal(parseThemeRequest(['--theme=dark']), 'auto');   // removed mode
+  assert.equal(parseThemeRequest(['--theme=white']), 'auto');  // removed mode
+  assert.equal(parseThemeRequest(['--theme=color'], 'auto'), 'color');
   assert.equal(parseThemeRequest(['--theme=auto'], 'color'), 'auto');
 });
 
-test('themeForBackground syncs the mono mode to the terminal', () => {
-  assert.equal(themeForBackground('light'), WHITE_THEME);
-  assert.equal(themeForBackground('dark'), DARK_THEME);
-  assert.notEqual(themeForBackground('light'), COLOR_THEME);
+test('themeForBackground adapts the color palette to the terminal', () => {
+  assert.equal(themeForBackground('dark'), COLOR_THEME);
+  assert.equal(themeForBackground('light'), LIGHT_COLOR_THEME);
+  assert.equal(themeForBackground('light'), colorThemeFor('light'));
+});
+
+test('auto color themes keep the terminal background and use readable text slots', () => {
+  for (const bg of ['light', 'dark'] as const) {
+    const t = colorThemeFor(bg);
+    assert.equal(t.name, 'color'); // never paint over the terminal's own colour
+  }
+  assert.equal(colorThemeFor('light').fg, 'black');
+  assert.equal(colorThemeFor('dark').fg, 'white');
+  // semantic slots keep their meaning in both palettes
+  assert.equal(colorThemeFor('light').colors.crit, 'red');
+  assert.equal(colorThemeFor('dark').colors.crit, 'red');
 });
 
 test('parseOsc11 reads 1–4 digit hex components', () => {

@@ -1,35 +1,33 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ANSI_COLORS, COLOR_SLOTS, COLOR_THEME, DARK_THEME, THEME_NAMES, UNICODE_GLYPHS, WHITE_THEME,
+  ANSI_COLORS, COLOR_SLOTS, COLOR_THEME, LIGHT_COLOR_THEME, THEME_NAMES, UNICODE_GLYPHS,
   getTheme, isAnsiColor, isThemeName, nextTheme, parseTheme, resolveColor, slotColor, tileColor,
 } from '../src/lib/theme.js';
 
-test('getTheme returns each mode and falls back to color', () => {
+test('getTheme returns the color palette for both modes', () => {
   assert.equal(getTheme('color'), COLOR_THEME);
-  assert.equal(getTheme('white'), WHITE_THEME);
-  assert.equal(getTheme('dark'), DARK_THEME);
+  assert.equal(getTheme('auto'), COLOR_THEME); // auto adapts via colorThemeFor at runtime
 });
 
-test('isThemeName accepts the three modes only', () => {
-  assert.deepEqual(THEME_NAMES, ['white', 'dark', 'color']);
+test('isThemeName accepts auto and color only', () => {
+  assert.deepEqual(THEME_NAMES, ['auto', 'color']);
   for (const n of THEME_NAMES) assert.ok(isThemeName(n));
-  assert.ok(!isThemeName('hive'));
-  assert.ok(!isThemeName('neon'));
+  assert.ok(!isThemeName('white'));
+  assert.ok(!isThemeName('dark'));
   assert.ok(!isThemeName(''));
 });
 
-test('nextTheme cycles white → dark → color and wraps', () => {
-  assert.equal(nextTheme('white'), 'dark');
-  assert.equal(nextTheme('dark'), 'color');
-  assert.equal(nextTheme('color'), 'white');
+test('nextTheme cycles auto → color and wraps', () => {
+  assert.equal(nextTheme('auto'), 'color');
+  assert.equal(nextTheme('color'), 'auto');
 });
 
 test('parseTheme reads --theme=, --theme, -t and QTOP_THEME', () => {
-  assert.equal(parseTheme(['--theme=white']), WHITE_THEME);
-  assert.equal(parseTheme(['--theme', 'dark']), DARK_THEME);
-  assert.equal(parseTheme(['-t', 'white']), WHITE_THEME);
-  assert.equal(parseTheme([], 'dark'), DARK_THEME);
+  assert.equal(parseTheme(['--theme=color']), COLOR_THEME);
+  assert.equal(parseTheme(['--theme', 'auto']), COLOR_THEME);
+  assert.equal(parseTheme(['-t', 'color']), COLOR_THEME);
+  assert.equal(parseTheme([], 'color'), COLOR_THEME);
 });
 
 test('parseTheme falls back to color for unknown/missing values', () => {
@@ -40,25 +38,22 @@ test('parseTheme falls back to color for unknown/missing values', () => {
 });
 
 test('argv wins over the environment', () => {
-  assert.equal(parseTheme(['--theme=white'], 'dark'), WHITE_THEME);
+  assert.equal(parseTheme(['--theme=color'], 'auto'), COLOR_THEME);
 });
 
-test('tileColor uses per-tile colours, mono themes collapse to fg', () => {
+test('tileColor uses per-tile colours', () => {
   assert.equal(tileColor(COLOR_THEME, 'cpu'), 'green');
-  assert.equal(tileColor(WHITE_THEME, 'cpu'), 'black');
-  assert.equal(tileColor(DARK_THEME, 'gpu'), 'white');
+  assert.equal(tileColor(LIGHT_COLOR_THEME, 'gpu'), 'magenta');
 });
 
-test('resolveColor maps slots on color theme, collapses on mono', () => {
+test('resolveColor maps semantic slots to terminal colours', () => {
   assert.equal(resolveColor(COLOR_THEME, 'crit'), 'red');
-  assert.equal(resolveColor(WHITE_THEME, 'crit'), 'black');
-  assert.equal(resolveColor(DARK_THEME, 'crit'), 'white');
+  assert.equal(resolveColor(LIGHT_COLOR_THEME, 'crit'), 'red');
   assert.equal(resolveColor(COLOR_THEME, undefined), undefined);
-  assert.equal(resolveColor(WHITE_THEME, undefined), undefined);
 });
 
 test('every theme fills every slot with a terminal colour name', () => {
-  for (const t of [COLOR_THEME, WHITE_THEME, DARK_THEME]) {
+  for (const t of [COLOR_THEME, LIGHT_COLOR_THEME]) {
     for (const slot of COLOR_SLOTS) {
       assert.ok(isAnsiColor(slotColor(t, slot)), `${t.name}/${slot}`);
       assert.ok(ANSI_COLORS.includes(slotColor(t, slot)));
@@ -71,30 +66,16 @@ test('every theme fills every slot with a terminal colour name', () => {
   }
 });
 
-test('mono themes paint every slot with their foreground', () => {
-  for (const t of [WHITE_THEME, DARK_THEME]) {
-    for (const slot of COLOR_SLOTS) {
-      if (slot === 'muted' || slot === 'accent') continue;
-      assert.equal(slotColor(t, slot), t.fg);
-    }
-  }
-});
-
-test('every theme draws with block glyphs; mono themes keep classic marker/border', () => {
-  for (const t of [WHITE_THEME, DARK_THEME]) {
-    assert.equal(t.mono, true);
+test('every theme draws with block glyphs and the hive marker', () => {
+  for (const t of [COLOR_THEME, LIGHT_COLOR_THEME]) {
     assert.equal(t.glyphs, UNICODE_GLYPHS);
-    assert.equal(t.marker, '> ');
-    assert.equal(t.borderStyle, 'classic');
+    assert.equal(t.marker, '⬢ ');
+    assert.equal(t.borderStyle, 'round');
   }
   assert.equal(COLOR_THEME.glyphs.ramp, '▁▂▃▄▅▆▇█');
-  assert.equal(COLOR_THEME.marker, '⬢ ');
 });
 
-test('modes carry terminal backgrounds: white paper, dark terminal, color default', () => {
-  assert.equal(WHITE_THEME.bg, 'white');
-  assert.equal(WHITE_THEME.fg, 'black');
-  assert.equal(DARK_THEME.bg, 'black');
-  assert.equal(DARK_THEME.fg, 'white');
-  assert.equal(COLOR_THEME.bg, undefined);
+test('light palette uses dark text, dark palette light text', () => {
+  assert.equal(COLOR_THEME.fg, 'white');
+  assert.equal(LIGHT_COLOR_THEME.fg, 'black');
 });

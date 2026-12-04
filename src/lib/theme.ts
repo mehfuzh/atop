@@ -20,8 +20,8 @@ export const UNICODE_GLYPHS: Glyphs = {
   wall: ['░', '▒'],
 };
 
-/** The three display modes; the hive style is shared by all of them. */
-export type ThemeName = 'white' | 'dark' | 'color';
+/** The two display modes; the hive style is shared by both. */
+export type ThemeName = 'auto' | 'color';
 
 /**
  * The terminal's 16 named colour slots (ANSI 0–7 and their bright variants).
@@ -76,10 +76,6 @@ export const COLOR_SLOTS: ColorSlot[] = [
 export interface Theme {
   name: ThemeName;
   label: string;
-  /** single colour used by the mono themes */
-  mono: boolean;
-  /** terminal background colour for the whole dashboard; undefined = terminal default */
-  bg?: AnsiColor;
   /** terminal colour name behind every semantic slot */
   colors: Record<ColorSlot, AnsiColor>;
   /** main foreground colour */
@@ -88,7 +84,7 @@ export interface Theme {
   muted: AnsiColor;
   /** colour of the selected tile */
   accent: AnsiColor;
-  /** per-tile colours (ignored by mono themes) */
+  /** per-tile colours */
   tileColors: Record<TileId, AnsiColor>;
   /** border style for the tiles */
   borderStyle: 'single' | 'round' | 'bold' | 'double' | 'classic' | 'arrow';
@@ -119,22 +115,11 @@ function withSlots(
   };
 }
 
-/** The slot table every theme fills in; mono themes use one colour throughout. */
-function monoSlots(fg: AnsiColor, muted: AnsiColor, accent: AnsiColor): Record<ColorSlot, AnsiColor> {
-  const slots = {} as Record<ColorSlot, AnsiColor>;
-  for (const slot of COLOR_SLOTS) slots[slot] = fg;
-  slots.fg = fg;
-  slots.muted = muted;
-  slots.accent = accent;
-  return slots;
-}
-
 /** btop-like colours with block glyphs, all from terminal slots — the default mode. */
 export const COLOR_THEME: Theme = withSlots(
   {
     name: 'color',
     label: 'color',
-    mono: false,
     borderStyle: 'round',
     glyphs: UNICODE_GLYPHS,
     marker: '⬢ ',
@@ -158,53 +143,57 @@ export const COLOR_THEME: Theme = withSlots(
   }
 );
 
-/** Light "white" mode: one-colour black-on-white, like paper. */
-export const WHITE_THEME: Theme = withSlots(
+/**
+ * Color mode for light terminals (white, sepia, solarized-light, …): the same
+ * semantic slots as COLOR_THEME but with dark text slots, so every colour
+ * stays readable on a light background. No `bg` is painted — the terminal's
+ * own background colour shows through.
+ */
+export const LIGHT_COLOR_THEME: Theme = withSlots(
   {
-    name: 'white',
-    label: 'white',
-    mono: true,
-    bg: 'white',
-    borderStyle: 'classic',
+    name: 'color',
+    label: 'color',
+    borderStyle: 'round',
     glyphs: UNICODE_GLYPHS,
-    marker: '> ',
+    marker: '⬢ ',
   },
-  monoSlots('black', 'gray', 'black')
+  {
+    fg: 'black',
+    muted: 'gray',
+    accent: 'black',
+    ok: 'green',
+    warn: 'yellow',
+    crit: 'red',
+    rx: 'cyan',
+    tx: 'magenta',
+    brand: 'magenta',
+    cpu: 'green',
+    gpu: 'magenta',
+    mem: 'yellow',
+    net: 'blue',
+    disk: 'red',
+    proc: 'cyan',
+  }
 );
 
-/** Dark mode: white-on-black blocks, 1990 terminal look. */
-export const DARK_THEME: Theme = withSlots(
-  {
-    name: 'dark',
-    label: 'dark',
-    mono: true,
-    bg: 'black',
-    borderStyle: 'classic',
-    glyphs: UNICODE_GLYPHS,
-    marker: '> ',
-  },
-  monoSlots('white', 'gray', 'whiteBright')
-);
+/** The color theme whose text slots suit the terminal's background. */
+export function colorThemeFor(bg: 'light' | 'dark'): Theme {
+  return bg === 'light' ? LIGHT_COLOR_THEME : COLOR_THEME;
+}
 
 /** Every mode, in cycle order. */
-export const THEME_NAMES: ThemeName[] = ['white', 'dark', 'color'];
+export const THEME_NAMES: ThemeName[] = ['auto', 'color'];
 
 export function isThemeName(value: string): value is ThemeName {
   return (THEME_NAMES as string[]).includes(value);
 }
 
-/** The theme with that name; unknown names fall back to the color mode. */
-export function getTheme(name: ThemeName): Theme {
-  switch (name) {
-    case 'color':
-      return COLOR_THEME;
-    case 'white':
-      return WHITE_THEME;
-    case 'dark':
-      return DARK_THEME;
-    default:
-      return COLOR_THEME;
-  }
+/**
+ * The base theme for a mode. `auto` starts from the dark color palette; at
+ * runtime it is adapted to the terminal's background via colorThemeFor.
+ */
+export function getTheme(_name: ThemeName): Theme {
+  return COLOR_THEME;
 }
 
 /** The theme after `name` in the cycle (used by the `t` key). */
@@ -213,12 +202,12 @@ export function nextTheme(name: ThemeName): ThemeName {
   return THEME_NAMES[(i + 1) % THEME_NAMES.length];
 }
 
-/** A theme choice from the command line / environment, including auto-sync. */
-export type ThemeRequest = ThemeName | 'auto';
+/** A theme choice from the command line / environment. */
+export type ThemeRequest = ThemeName;
 
 /**
- * Like parseTheme, but returns the requested *name* and understands `auto`
- * (the default): the mono mode is then synced to the terminal's background.
+ * Like parseTheme, but returns the requested *mode* including `auto`
+ * (the default): the color palette is then synced to the terminal's background.
  * Unknown values fall back to auto; argv wins over the environment.
  */
 export function parseThemeRequest(argv: string[] = [], env?: string): ThemeRequest {
@@ -241,9 +230,13 @@ export function parseThemeRequest(argv: string[] = [], env?: string): ThemeReque
   return asRequest(env) ?? 'auto';
 }
 
-/** The mono theme that matches the terminal's background (auto mode). */
+/**
+ * Auto mode: the color theme with text slots matched to the terminal's
+ * background — no background is painted, so sepia/white/dark terminals keep
+ * their own colour and qtop's text stays readable on it.
+ */
 export function themeForBackground(bg: 'light' | 'dark'): Theme {
-  return bg === 'light' ? WHITE_THEME : DARK_THEME;
+  return colorThemeFor(bg);
 }
 
 /**
@@ -272,18 +265,13 @@ export function slotColor(theme: Theme, slot: ColorSlot): AnsiColor {
   return theme.colors[slot] ?? theme.colors.fg;
 }
 
-/** Colour of a tile in this theme — mono themes use their single colour. */
+/** Colour of a tile in this theme. */
 export function tileColor(theme: Theme, id: TileId): AnsiColor {
-  if (theme.mono) return theme.fg;
   return slotColor(theme, id);
 }
 
-/**
- * Map a semantic slot (ok/warn/crit/rx/tx/…) onto a terminal colour: the mono
- * themes collapse every slot to their single foreground colour.
- */
+/** Map a semantic slot (ok/warn/crit/rx/tx/…) onto a terminal colour. */
 export function resolveColor(theme: Theme, slot?: ColorSlot): AnsiColor | undefined {
   if (!slot) return undefined;
-  if (theme.mono) return theme.fg;
   return slotColor(theme, slot);
 }

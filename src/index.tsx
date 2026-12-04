@@ -2,7 +2,7 @@
 import React from 'react';
 import { render } from 'ink';
 import { App } from './App.js';
-import { getTheme, parseThemeRequest, themeForBackground } from './lib/theme.js';
+import { parseThemeRequest } from './lib/theme.js';
 import { detectBackground } from './lib/terminal.js';
 import { VERSION } from './lib/version.js';
 
@@ -16,9 +16,9 @@ if (args.includes('--version') || args.includes('-v')) {
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`qtop v${VERSION} — btop-like tiled system monitor
 
-Usage: qtop [--theme=auto|color|dark|white]   (or QTOP_THEME=… )
-       auto (default) syncs black/white to your terminal's background.
-Keys:  q quit · space pause · t theme · a auto-sync · tab select · ←↑↓→ move
+Usage: qtop [--theme=auto|color]   (or QTOP_THEME=… )
+       auto (default) adapts the color palette to your terminal's background.
+Keys:  q quit · space pause · t theme · a re-sync colors · tab select · ←↑↓→ move
 Needs a real terminal of at least 80×24.`);
   process.exit(0);
 }
@@ -30,11 +30,9 @@ if (!process.stdin.isTTY) {
 }
 
 async function main() {
-  const request = parseThemeRequest(args, process.env.QTOP_THEME);
-  const theme = request === 'auto'
-    ? themeForBackground(await detectBackground())
-    : getTheme(request);
-  render(<App initialTheme={theme} />);
+  const mode = parseThemeRequest(args, process.env.QTOP_THEME);
+  const bg = await detectBackground();
+  render(<App mode={mode} background={bg} />);
 }
 
 void main();
