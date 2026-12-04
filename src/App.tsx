@@ -12,7 +12,8 @@ import { ProcTile } from './components/ProcTile.js';
 import { fmtUptime } from './lib/format.js';
 import { DEFAULT_LAYOUT, moveTile, cycleSelection, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
-import { COLOR_THEME, getTheme, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
+import { COLOR_THEME, getTheme, nextTheme, resolveColor, themeForBackground, type Theme, type ThemeName } from './lib/theme.js';
+import { detectBackground } from './lib/terminal.js';
 import { loadSlot } from './lib/graph.js';
 import { VERSION } from './lib/version.js';
 
@@ -142,6 +143,7 @@ export function App({ initialTheme = COLOR_THEME }: AppProps) {
     if (input === 'q' || key.escape) exit();
     if (input === ' ') setPaused((p) => !p);
     if (input === 't') setThemeName((n) => nextTheme(n));
+    if (input === 'a') void detectBackground().then((bg) => setThemeName(themeForBackground(bg).name));
     if (key.tab) setTiles((t) => cycleSelection(t, key.shift));
     const dir: Dir | null = key.upArrow ? 'up'
       : key.downArrow ? 'down'

@@ -213,6 +213,39 @@ export function nextTheme(name: ThemeName): ThemeName {
   return THEME_NAMES[(i + 1) % THEME_NAMES.length];
 }
 
+/** A theme choice from the command line / environment, including auto-sync. */
+export type ThemeRequest = ThemeName | 'auto';
+
+/**
+ * Like parseTheme, but returns the requested *name* and understands `auto`
+ * (the default): the mono mode is then synced to the terminal's background.
+ * Unknown values fall back to auto; argv wins over the environment.
+ */
+export function parseThemeRequest(argv: string[] = [], env?: string): ThemeRequest {
+  const asRequest = (value: string | undefined): ThemeRequest | null => {
+    if (value === 'auto') return 'auto';
+    if (value && isThemeName(value)) return value;
+    return null;
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i] ?? '';
+    if (arg === '--theme' || arg === '-t') {
+      const request = asRequest(argv[i + 1]);
+      if (request) return request;
+      i++;
+    } else if (arg.startsWith('--theme=')) {
+      const request = asRequest(arg.slice('--theme='.length));
+      if (request) return request;
+    }
+  }
+  return asRequest(env) ?? 'auto';
+}
+
+/** The mono theme that matches the terminal's background (auto mode). */
+export function themeForBackground(bg: 'light' | 'dark'): Theme {
+  return bg === 'light' ? WHITE_THEME : DARK_THEME;
+}
+
 /**
  * Resolve the theme from the command line and the environment.
  * Accepts `--theme=name`, `--theme name`, `-t name` and `QTOP_THEME`.

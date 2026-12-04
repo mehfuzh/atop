@@ -46,14 +46,21 @@ npm run dev
 ## Modes
 Three display modes, all in the hive style: `white` (light — black on a white
 background), `dark` (monochrome white-on-black 1990 terminal look) and `color`
-(default, btop-like colours with green/amber/red node health). All draw bars
-with block/hex glyphs; the mono modes keep classic ASCII borders. Pick one at
-launch:
+(btop-like colours with green/amber/red node health). All draw bars
+with block/hex glyphs; the mono modes keep classic ASCII borders.
+
+By default qtop runs in **auto** mode: it asks your terminal for its background
+colour (OSC 11), falling back to `COLORFGBG` and then the macOS light/dark
+appearance, and syncs the black/white mono mode to match — black-on-white on a
+light terminal, white-on-black on a dark one. Pick a mode explicitly at launch
+to override:
 ```sh
 qtop --theme=color     # or: qtop --theme color / qtop -t color
 QTOP_THEME=white qtop
+qtop --theme=auto      # same as the default
 ```
-Press `t` at runtime to cycle through the modes (white → dark → color).
+Press `t` at runtime to cycle through the modes (white → dark → color), or `a`
+to re-sync the mono mode to the terminal's current background.
 
 All colours are **terminal colour slots**: themes only name the terminal's 16
 ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
@@ -66,6 +73,7 @@ their single foreground.
 - `q` / `Esc` / `Ctrl+C` — quit
 - `space` — pause/resume sampling
 - `t` — cycle mode (white → dark → color)
+- `a` — auto-sync black/white to the terminal's background
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour)
 
