@@ -5,13 +5,30 @@ class Atop < Formula
   sha256 "2cec4ebe258ed22ddacf5684dd1332293d3dbe2417a377871413c838e33bd4d4"
   license "MIT"
 
+  # Node ships npm; everything else (ink, react, cli-boxes,
+  # systeminformation and their transitive deps) is bundled below.
   depends_on "node"
 
   def install
-    system "npm", "install", "--no-fund", "--no-audit"
+    # npm ci installs every locked package (dev tools included) exactly as
+    # pinned in package-lock.json — reproducible, no network-side drift.
+    system "npm", "ci", "--no-fund", "--no-audit"
     system "npm", "run", "build"
-    system "npm", "prune", "--omit=dev"
-    # keep package.json beside dist/: src/lib/version.ts reads it at runtime
+    # drop the build-only packages, keep the full runtime dependency tree
+    system "npm", "prune", "--omit=dev", "--no-fund", "--no-audit"
+    # fail loudly if any runtime dependency is missing from the bundle
+    system "node", "-e", <<~JS
+      const deps = Object.keys(require("./package.json").dependencies);
+      const missing = deps.filter((d) => {
+        try { require.resolve(d); return false; } catch { return true; }
+      });
+      if (missing.length) {
+        console.error("missing runtime dependencies: " + missing.join(", "));
+        process.exit(1);
+      }
+    JS
+    # keep package.json + node_modules beside dist/: version.ts reads
+    # package.json at runtime and the TUI imports its deps from node_modules
     libexec.install Dir["*"]
     chmod 0755, libexec/"dist/index.js"
     bin.install_symlink libexec/"dist/index.js" => "atop"
