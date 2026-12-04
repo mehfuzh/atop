@@ -21,8 +21,8 @@ so the Agents tile (top-left, slot `1`) prints the exact `export` lines to
 paste into the shell you run `claude` from. That snippet *is* the setup —
 atop listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
 session exports, the snippet is replaced by one row per session: status
-glyph, agent, session id, model, state and tokens, with a session hive
-above. No exports? No problem — atop still discovers running agents from
+glyph, agent, session id, model, state and tokens. No exports? No
+problem — atop still discovers running agents from
 the process table and reads Claude's transcripts and opencode's local
 server directly, so state and tokens fill in with zero configuration.
 
@@ -48,14 +48,14 @@ display modes (auto, color).
 - **Agents** — live AI-agent sessions (claude, opencode, docent) from
   process discovery, native transcript/server reads, or their
   OpenTelemetry export: one row per session with a status glyph
-  (`●` working, `○` idle, `✓` done, `!` blocked/needs you), model and tokens.
+  (`⬢` working, `⬡` idle, `✓` done, `!` blocked/needs you), model and tokens.
   Model names are compacted to fit (`claude-sonnet-4-5-20250929` →
   `sonnet-4.5`); only genuinely long names get an ellipsis.
    Each known tool gets its own colour in color mode — claude magenta,
    docent cyan, opencode green (auto/mono collapses them like every slot).
-   A session hive sits above the rows: one hexagon per session, lit filled
-   in the agent's colour while it's working (`⬢`), amber when blocked,
-   hollow grey (`⬡`) when quiet — same order as the rows.
+   The rows themselves are the hive: each session's leading hexagon is
+   filled while it's working (`⬢`), amber when blocked, hollow grey
+   (`⬡`) when quiet.
   atop runs its own loopback OTLP/JSON receiver (port 4318, override
   with `ATOP_OTLP_PORT`) — no external collector needed. atop also scans
   local processes every few seconds, so every running `claude` (and
@@ -65,7 +65,7 @@ display modes (auto, color).
   telemetry is shown once, not twice.
   opencode rows go further: atop polls opencode's own local server
   (`GET /session/status`, port from its `--port` flag or 4096; override with
-  `ATOP_OPENCODE_PORT`) so they show ● working / ! blocked in real time —
+  `ATOP_OPENCODE_PORT`) so they show ⬢ working / ! blocked in real time —
   no telemetry needed. Auth-gated servers fall back to idle-only rows.
   claude rows likewise read Claude Code's own session transcripts
   (`~/.claude/projects/…/*.jsonl`, matched by the process's working
@@ -104,7 +104,13 @@ remove with `brew uninstall atop`, sanity-check with
 `brew test mehfuzh/tap/atop`.
 The formula lives in [`Formula/atop.rb`](Formula/atop.rb) and is published
 through the [mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap)
-tap. On Linux, mind the clash with the distro's `atop` (Advanced TOP).
+tap. On Linux, mind the clash with the distro's `atop` (Advanced TOP):
+the formula declares `conflicts_with "atop"` so Homebrew won't link both
+at once, and the distro's `/usr/bin/atop` may still shadow this one
+depending on PATH order. To keep both, alias this build to another name:
+```sh
+echo 'alias agenttop="$(brew --prefix atop)/bin/atop"' >> ~/.zshrc
+```
 
 ## Install with npm
 Requires Node.js 18+:
@@ -238,13 +244,15 @@ Manual test of the TUI (needs a real terminal at least 80×24):
 7. `q` or `Esc` quits cleanly
 
 ## Screenshot
-The README image (`docs/screenshot.png`) is a real terminal capture of atop
-running on this machine. A generated variant is also available — it renders
-the actual tiles off-screen and converts the ANSI frame to an image:
+The README image (`docs/screenshot.png`) is generated from real system
+metrics: the actual tiles are rendered off-screen (with a couple of
+representative agent sessions in the Agents tile) and the ANSI frame is
+converted to an image. A sepia variant is also available:
 ```sh
 npm run screenshot                                   # writes docs/screenshot.svg
 npm run screenshot:sepia                             # writes docs/screenshot-sepia.svg
-rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg   # brew install librsvg
+rsvg-convert --zoom=2 -o docs/screenshot.png docs/screenshot.svg               # brew install librsvg
+rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg
 ```
 
 ## Release

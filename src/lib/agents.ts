@@ -238,10 +238,11 @@ export function sortSessions(sessions: Map<string, AgentSession>): AgentSession[
   );
 }
 
-/** Herdr-style status glyph per state. */
+/** Status glyph per state — hive markers, so the rows speak the same
+ *  language as the session hive above them: filled working, hollow idle. */
 export const STATE_GLYPH: Record<AgentState, string> = {
-  working: '●',
-  idle: '○',
+  working: '⬢',
+  idle: '⬡',
   done: '✓',
   blocked: '!',
 };

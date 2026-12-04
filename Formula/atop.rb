@@ -9,6 +9,19 @@ class Atop < Formula
   # systeminformation and their transitive deps) is bundled below.
   depends_on "node"
 
+  # homebrew-core's atop (Advanced TOP) installs the same `atop` binary
+  conflicts_with "atop", because: "both install an `atop` executable"
+
+  def caveats
+    <<~EOS
+      This atop is the agentic process monitor (github.com/mehfuzh/atop),
+      not the classic Advanced TOP monitor. On Linux the distro may also
+      ship /usr/bin/atop; whichever comes first on your PATH wins. To keep
+      both, alias this one, e.g.:
+        echo 'alias agenttop="#{opt_bin}/atop"' >> ~/.zshrc
+    EOS
+  end
+
   def install
     # npm ci installs every locked package (dev tools included) exactly as
     # pinned in package-lock.json — reproducible, no network-side drift.

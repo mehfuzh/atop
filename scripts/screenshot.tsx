@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { render } from 'ink';
 import { Dashboard } from '../src/App.js';
 import { getMeta, collect, type Sample } from '../src/lib/stats.js';
+import type { AgentSession } from '../src/lib/agents.js';
 import type { History } from '../src/hooks/useStats.js';
 import { COLOR_THEME, colorThemeFor, monoThemeFor } from '../src/lib/theme.js';
 import { ansiToSvg } from './ansi-svg.js';
@@ -48,13 +49,29 @@ async function main() {
     hist.tx.push(sample.net?.tx_sec ?? 0);
   }
 
+  // representative agent sessions so the Agents tile shows its hive and
+  // hex-marker rows instead of the empty-state telemetry hint
+  const now = Date.now();
+  const agents: AgentSession[] = [
+    {
+      id: 'f3a9c2d1-84be', kind: 'claude', model: 'claude-sonnet-4-5-20250929',
+      state: 'working', tokens: 482_300, cost: 1.84, cwd: process.cwd(),
+      startedAt: now - 42 * 60_000, lastActivityAt: now - 2_000, lastEvent: 'tool_result',
+    },
+    {
+      id: '9d07e5b2-1c4a', kind: 'docent', model: 'claude-opus-4-5',
+      state: 'idle', tokens: 96_100, cost: 0.62, cwd: process.cwd(),
+      startedAt: now - 65 * 60_000, lastActivityAt: now - 90_000, lastEvent: 'api_request',
+    },
+  ];
+
   const stdout = new Capture();
   const stdin = new PassThrough() as PassThrough & { isTTY: boolean; setRawMode: () => void };
   stdin.isTTY = false;
   stdin.setRawMode = () => {};
 
   const app = render(
-    <Dashboard sample={sample!} meta={meta} hist={hist} paused={false} columns={COLS} rows={ROWS} theme={theme} />,
+    <Dashboard sample={sample!} meta={meta} hist={hist} paused={false} columns={COLS} rows={ROWS} theme={theme} agents={agents} />,
     // debug: write each full frame verbatim, no cursor/erase sequences
     { stdout: stdout as never, stdin: stdin as never, debug: true, exitOnCtrlC: false, patchConsole: false }
   );

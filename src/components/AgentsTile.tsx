@@ -2,10 +2,9 @@ import React from 'react';
 import { Text } from 'ink';
 import { Tile } from './Tile.js';
 import {
-  KIND_SLOT, STATE_GLYPH, STATE_SLOT, fmtTokens, sessionHive, shortId, shortModel, telemetryHint,
+  KIND_SLOT, STATE_GLYPH, STATE_SLOT, fmtTokens, shortId, shortModel, telemetryHint,
   type AgentSession,
 } from '../lib/agents.js';
-import { hexHiveRows } from '../lib/hive.js';
 import { COLOR_THEME, resolveColor, type Theme } from '../lib/theme.js';
 
 interface Props {
@@ -47,14 +46,10 @@ export function AgentsTile({ width, height, sessions, port, error = null, select
     );
   }
 
-  // session hive above the rows: working agents light up filled in their
-  // kind colour, blocked ones amber, quiet ones stay hollow grey. Only when
-  // the slot has room for the hive plus at least one row.
-  const cells = sessionHive(new Map(sessions.map((s) => [s.id, s])));
-  const hiveRows = height >= 5
-    ? hexHiveRows(cells, inner, height >= 7 ? 2 : 1)
-    : [];
-  const maxRows = Math.max(1, height - 3 - hiveRows.length);
+  // no separate session hive: each row already leads with its own hexagon
+  // marker (filled working, hollow idle), so the rows themselves are the
+  // hive — a second row of lone hexagons above them just duplicated it
+  const maxRows = Math.max(1, height - 3);
   const rows = sessions.slice(0, maxRows);
   // glyph(2) + kind(8) + id(9) + state(8) + tokens(7) fixed; model gets the
   // rest, capped (cost column removed — claude transcripts rarely record it)
@@ -64,14 +59,6 @@ export function AgentsTile({ width, height, sessions, port, error = null, select
   return (
     <Tile title={title} id="agents" num={num} theme={theme} width={width} height={height} selected={selected}>
       <Text dimColor wrap="truncate-end">{header}</Text>
-      {hiveRows.map((row, r) => (
-        <Text key={`h${r}`} wrap="truncate-end">
-          {' '.repeat(row.indent)}
-          {row.nodes.map((cell, c) => (
-            <Text key={c} color={resolveColor(theme, cell.slot)}>{cell.glyph}{c < row.nodes.length - 1 ? ' ' : ''}</Text>
-          ))}
-        </Text>
-      ))}
         {rows.map((s) => {
           // compact name first; only truly long names get an ellipsis
           const full = s.model ? shortModel(s.model) : '—';
