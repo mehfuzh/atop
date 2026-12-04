@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import os from 'node:os';
 import { Box, Text, useApp, useInput } from 'ink';
 import { useStats, type History } from './hooks/useStats.js';
@@ -16,6 +16,7 @@ import { COLOR_THEME, monoThemeFor, nextTheme, resolveColor, type Theme, type Th
 import { detectBackground, type Background } from './lib/terminal.js';
 import { loadSlot } from './lib/graph.js';
 import { VERSION } from './lib/version.js';
+import { cursorIndex, filterProcs, killProcess, stepCursor, type KillTarget } from './lib/procs.js';
 
 export interface DashboardProps {
   sample: Sample;
@@ -32,12 +33,23 @@ export interface DashboardProps {
   phase?: number;
   /** display mode (auto/color); the hive style applies in both */
   theme?: Theme;
+  /** process filter query (f) */
+  procFilter?: string;
+  /** filter prompt is open */
+  procFiltering?: boolean;
+  /** highlighted process row, or -1 */
+  procCursor?: number;
+  /** process awaiting kill confirmation */
+  killTarget?: KillTarget | null;
+  /** last kill result line */
+  procNotice?: string | null;
 }
 
 /** Pure layout: everything the dashboard draws, with no hooks or I/O. */
 export function Dashboard({
   sample, meta, hist, paused, columns, rows,
   layout = DEFAULT_LAYOUT, selected = -1, phase = 0, theme = COLOR_THEME,
+  procFilter = '', procFiltering = false, procCursor = -1, killTarget = null, procNotice = null,
 }: DashboardProps) {
   const leftW = Math.floor(columns * 0.62);
   const rightW = columns - leftW;
@@ -72,7 +84,7 @@ export function Dashboard({
       case 'disk':
         return <DiskTile width={width} height={height} disk={sample.disk} fsio={sample.fsio} selected={isSelected} theme={theme} />;
       case 'proc':
-        return <ProcTile width={width} height={height} procs={sample.procs} selected={isSelected} theme={theme} />;
+        return <ProcTile width={width} height={height} procs={sample.procs} selected={isSelected} theme={theme} filter={procFilter} filtering={procFiltering} cursor={procCursor} killTarget={killTarget} notice={procNotice} />;
     }
   };
 
@@ -111,7 +123,7 @@ export function Dashboard({
       {tile(5, columns, procH)}
 
       <Box height={1} paddingX={1}>
-        <Text dimColor>q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · ⬢ node hive</Text>
+        <Text dimColor wrap="truncate-end">q quit · space pause · t theme ({theme.label}) · tab select · ←↑↓→ move · f filter · k kill · ⬢ node hive</Text>
       </Box>
     </Box>
   );
@@ -131,6 +143,19 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
   const [tiles, setTiles] = useState<TileState>({ layout: DEFAULT_LAYOUT, sel: 0 });
   const [themeName, setThemeName] = useState<ThemeName>(mode);
   const [bg, setBg] = useState<Background>(background);
+  const [procFilter, setProcFilter] = useState('');
+  const [filtering, setFiltering] = useState(false);
+  /** pid of the picked process — survives the list re-sorting each sample */
+  const [procPid, setProcPid] = useState<number | null>(null);
+  const [killTarget, setKillTarget] = useState<KillTarget | null>(null);
+  const [procNotice, setProcNotice] = useState<string | null>(null);
+
+  // kill result lines fade after a few seconds
+  useEffect(() => {
+    if (!procNotice) return;
+    const id = setTimeout(() => setProcNotice(null), 4000);
+    return () => clearTimeout(id);
+  }, [procNotice]);
   // Neither mode paints a background: the terminal keeps its own colour
   // (sepia, white, dark, …). Auto is monochrome — black/white/gray slots
   // matched to that background; color keeps the btop-like hues.
@@ -139,10 +164,52 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
     : COLOR_THEME;
 
   useInput((input, key) => {
+    // ↑/↓ walk the filtered list by pid, so the pick survives re-sorts
+    const moveCursor = (delta: number) => {
+      const list = sample ? filterProcs(sample.procs, procFilter) : [];
+      setProcPid(stepCursor(list, procPid, delta));
+    };
+    // filter prompt: type to filter, ↑/↓ navigate, Enter keeps it, Esc clears it
+    if (filtering) {
+      if (key.escape) { setProcFilter(''); setFiltering(false); }
+      else if (key.return) setFiltering(false);
+      else if (key.upArrow || key.downArrow) moveCursor(key.upArrow ? -1 : 1);
+      else if (key.backspace || key.delete) setProcFilter((f) => f.slice(0, -1));
+      else if (input && !key.ctrl && !key.meta) setProcFilter((f) => f + input);
+      return;
+    }
+    // kill confirmation: y/Enter sends SIGTERM, anything else cancels
+    if (killTarget) {
+      if (input === 'y' || key.return) {
+        setProcNotice(killProcess(killTarget.pid));
+        setKillTarget(null);
+      } else if (input === 'n' || key.escape || input === 'q') {
+        setKillTarget(null);
+      }
+      return;
+    }
     if (input === 'q' || key.escape) exit();
     if (input === ' ') setPaused((p) => !p);
     if (input === 't') setThemeName((n) => nextTheme(n));
     if (input === 'a') void detectBackground().then((b) => { setBg(b); setThemeName('auto'); });
+    if (input === 'f') {
+      setFiltering(true);
+      setTiles((t) => ({ ...t, sel: t.layout.indexOf('proc') }));
+      return;
+    }
+    const procSelected = tiles.layout[tiles.sel] === 'proc';
+    const filtered = sample ? filterProcs(sample.procs, procFilter) : [];
+    const cursor = cursorIndex(filtered, procPid);
+    if (input === 'k' && procSelected && filtered[cursor]) {
+      const p = filtered[cursor];
+      setKillTarget({ pid: p.pid, name: p.name });
+      return;
+    }
+    // with the Processes tile selected, ↑/↓ walk the list instead of moving tiles
+    if (procSelected && (key.upArrow || key.downArrow)) {
+      moveCursor(key.upArrow ? -1 : 1);
+      return;
+    }
     if (key.tab) setTiles((t) => cycleSelection(t, key.shift));
     const dir: Dir | null = key.upArrow ? 'up'
       : key.downArrow ? 'down'
@@ -159,6 +226,9 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
     return <Text color={resolveColor(theme, 'rx')}>qtop: collecting stats…</Text>;
   }
 
+  const filteredProcs = filterProcs(sample.procs, procFilter);
+  const cursor = cursorIndex(filteredProcs, procPid);
+
   return (
     <Dashboard
       sample={sample}
@@ -170,6 +240,11 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
       layout={tiles.layout}
       selected={tiles.sel}
       theme={theme}
+      procFilter={procFilter}
+      procFiltering={filtering}
+      procCursor={cursor}
+      killTarget={killTarget}
+      procNotice={procNotice}
     />
   );
 }

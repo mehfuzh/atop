@@ -27,6 +27,10 @@ test('collect returns a valid sample', async () => {
   assert.ok(s.mem.available >= 0 && s.mem.available <= s.mem.total);
 
   assert.ok(Array.isArray(s.procs) && s.procs.length > 0);
+  // no blank-named rows in the list
+  for (const p of s.procs) {
+    assert.ok((p.name ?? '').trim().length > 0);
+  }
   // sorted by CPU desc, then MEM desc
   for (let i = 1; i < s.procs.length; i++) {
     const a = s.procs[i - 1];

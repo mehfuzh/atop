@@ -84,7 +84,7 @@ export async function collect(meta: Meta): Promise<Sample> {
 
   const disk = fsArr.find((f) => f.mount === '/') ?? fsArr[0] ?? null;
   const procs = (procData?.list ?? [])
-    .slice()
+    .filter((p) => (p.name ?? '').trim().length > 0) // drop nameless entries
     .sort((a, b) => b.cpu - a.cpu || b.mem - a.mem);
 
   return {
