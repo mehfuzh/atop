@@ -14,9 +14,9 @@ if (args.includes('--version') || args.includes('-v')) {
 }
 
 if (args.includes('--help') || args.includes('-h')) {
-  console.log(`qtop v${VERSION} — btop-like tiled system monitor
+  console.log(`atop v${VERSION} — an agentic process monitor
 
- Usage: qtop [--theme=auto|color]   (or QTOP_THEME=… )
+ Usage: atop [--theme=auto|color]   (or ATOP_THEME=… )
         auto (default) is monochrome: black/white/gray matched to your
         terminal's background, so its own tint (sepia, …) shows through.
         color uses fixed btop-like colours.
@@ -26,13 +26,13 @@ Needs a real terminal of at least 80×24.`);
 }
 
 if (!process.stdin.isTTY) {
-  console.error('qtop needs a real terminal (stdin is not a TTY) of at least 80×24.');
-  console.error('Run `qtop` directly in your terminal, not through a pipe or a non-interactive shell.');
+  console.error('atop needs a real terminal (stdin is not a TTY) of at least 80×24.');
+  console.error('Run `atop` directly in your terminal, not through a pipe or a non-interactive shell.');
   process.exit(1);
 }
 
 async function main() {
-  const mode = parseThemeRequest(args, process.env.QTOP_THEME);
+  const mode = parseThemeRequest(args, process.env.ATOP_THEME ?? process.env.QTOP_THEME);
   const bg = await detectBackground();
   render(<App mode={mode} background={bg} />);
 }

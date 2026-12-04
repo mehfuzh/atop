@@ -64,7 +64,7 @@ async function main() {
 
   if (!frame) throw new Error('no frame captured');
   mkdirSync('docs', { recursive: true });
-  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'qtop', surface: sepia ? 'sepia' : 'dark' }));
+  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'atop', surface: sepia ? 'sepia' : 'dark' }));
   process.stderr.write(`wrote ${OUT}\n`);
 }
 

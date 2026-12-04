@@ -1,4 +1,4 @@
-# qtop · atop
+# atop
 
 **atop — an agentic process monitor.** A btop-like tiled system monitor for
 your terminal that watches your machine *and* your AI agents in one view:
@@ -7,25 +7,27 @@ hives — plus a live **Agents** tile for every `claude`, `opencode` and
 `docent` session on the box. Built with TypeScript, Ink, and
 systeminformation.
 
-The command is `qtop`; `atop` (**a**gent **top**) is the same tool under a
-second name, for when it's agents you're watching, not cores. (On Linux,
-`atop` also names the distro's Advanced TOP monitor — if you have that
-installed, use `qtop`.)
+atop (**a**gent **top**) was previously called qtop; it's one tool, one
+command: `atop`. Two naming caveats: on Linux, `atop` also names the
+distro's Advanced TOP monitor — don't run both from the same PATH. And
+because the `atop` name on npm belongs to an unrelated package, the npm
+package is published as **`atop-tui`** (the installed command is still
+`atop`).
 
-![qtop screenshot](docs/screenshot.png)
+![atop screenshot](docs/screenshot.png)
 
 The capture above is a fresh start: no agent has exported telemetry yet,
 so the Agents tile (top-left, slot `1`) prints the exact `export` lines to
 paste into the shell you run `claude` from. That snippet *is* the setup —
-qtop listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
+atop listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
 session exports, the snippet is replaced by one row per session: status
 glyph, agent, session id, model, state and tokens, with a session hive
-above. No exports? No problem — qtop still discovers running agents from
+above. No exports? No problem — atop still discovers running agents from
 the process table and reads Claude's transcripts and opencode's local
 server directly, so state and tokens fill in with zero configuration.
 
 ## Hive style
-qtop's style is a **hive**: every monitored unit is a hexagon **node**, packed
+atop's style is a **hive**: every monitored unit is a hexagon **node**, packed
 into interlocking offset rows and coloured by health — green `⬢` <60%,
 amber `⬢` <85%, red `⬢` ≥85%, grey `⬡` idle/unknown. The header rolls the whole
 cluster up: `⬢ healthy ⬢ warning ⬢ critical`. The hive style applies in both
@@ -54,16 +56,16 @@ display modes (auto, color).
    A session hive sits above the rows: one hexagon per session, lit filled
    in the agent's colour while it's working (`⬢`), amber when blocked,
    hollow grey (`⬡`) when quiet — same order as the rows.
-  qtop runs its own loopback OTLP/JSON receiver (port 4318, override
-  with `QTOP_OTLP_PORT`) — no external collector needed. qtop also scans
+  atop runs its own loopback OTLP/JSON receiver (port 4318, override
+  with `ATOP_OTLP_PORT`) — no external collector needed. atop also scans
   local processes every few seconds, so every running `claude` (and
   `docent`/`opencode`) shows up as an idle row even without telemetry;
   tokens fill in once it exports. Helper processes (Claude's browser
   bridge, docent's daemon/workers) are ignored, and a session that exports
   telemetry is shown once, not twice.
-  opencode rows go further: qtop polls opencode's own local server
+  opencode rows go further: atop polls opencode's own local server
   (`GET /session/status`, port from its `--port` flag or 4096; override with
-  `QTOP_OPENCODE_PORT`) so they show ● working / ! blocked in real time —
+  `ATOP_OPENCODE_PORT`) so they show ● working / ! blocked in real time —
   no telemetry needed. Auth-gated servers fall back to idle-only rows.
   claude rows likewise read Claude Code's own session transcripts
   (`~/.claude/projects/…/*.jsonl`, matched by the process's working
@@ -94,46 +96,42 @@ mid-left.
 
 ## Install with Homebrew (macOS / Linux)
 ```sh
-brew install mehfuzh/tap/qtop
+brew install mehfuzh/tap/atop
 ```
 Builds from the tagged release with Homebrew's own Node — nothing else
-needed. Installs both `qtop` and `atop` (agent top) on your PATH — same
-tool. You can also install it by the alias: `brew install mehfuzh/tap/atop`.
-Upgrade with `brew upgrade qtop`, remove with `brew uninstall qtop`,
-sanity-check the install with `brew test mehfuzh/tap/qtop`.
-The formula lives in [`Formula/qtop.rb`](Formula/qtop.rb) and is published
+needed. Installs `atop` on your PATH. Upgrade with `brew upgrade atop`,
+remove with `brew uninstall atop`, sanity-check with
+`brew test mehfuzh/tap/atop`.
+The formula lives in [`Formula/atop.rb`](Formula/atop.rb) and is published
 through the [mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap)
-tap.
+tap. On Linux, mind the clash with the distro's `atop` (Advanced TOP).
 
 ## Install with npm
 Requires Node.js 18+:
 ```sh
-npm install -g qtop
+npm install -g atop-tui
 ```
-Installs `qtop` plus the alias `atop` (agent top). Note: on Linux, `atop`
-is also the name of the distro's Advanced TOP monitor — if you have that
-installed, use `qtop` to avoid the clash. (The `atop` name on the npm
-registry itself belongs to an unrelated package, so the package is
-published as `qtop`.)
+Installs the `atop` command. (The `atop` name on the npm registry belongs
+to an unrelated package, so the package is published as `atop-tui`.)
 
 ## Install with curl (from the GitHub release)
 Requires Node.js 18+ and npm. Downloads the release source, builds it, and
-links the `qtop` command globally:
+links the `atop` command globally:
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | bash
 ```
-Pick a specific release with `QTOP_VERSION` (defaults to `v0.2.0`):
+Pick a specific release with `ATOP_VERSION` (defaults to `v0.2.0`):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | QTOP_VERSION=v0.2.0 bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | ATOP_VERSION=v0.2.0 bash
 ```
 The installer also asks whether to enable **agent telemetry** for the Agents
 tile — answering `y` appends the Claude Code OTLP exports to your `~/.zshrc`
 (or `~/.bashrc`), only if they aren't there already. Pre-answer it with
-`QTOP_TELEMETRY=yes` (or `no` to skip the prompt):
+`ATOP_TELEMETRY=yes` (or `no` to skip the prompt):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | QTOP_TELEMETRY=yes bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | ATOP_TELEMETRY=yes bash
 ```
-Then run `qtop` from any terminal (at least 80×24). To uninstall: `npm unlink -g qtop`.
+Then run `atop` from any terminal (at least 80×24). To uninstall: `npm unlink -g atop-tui`.
 
 ## Run from source
 ```sh
@@ -147,7 +145,7 @@ black/white/gray matched to your terminal's background) and `color` (fixed
 btop-like colours with green/amber/red node health). Both draw bars with
 block/hex glyphs.
 
-In **auto** mode qtop asks your terminal for its background colour (OSC 11),
+In **auto** mode atop asks your terminal for its background colour (OSC 11),
 falling back to `COLORFGBG` and then the macOS light/dark appearance, and
 draws **monochrome** — only black, white and gray slots, no hues. Dark text
 on a light terminal, light text on a dark one; node health is encoded by
@@ -157,9 +155,9 @@ white, dark, solarized, …) shows through and every text slot stays readable
 on it. Pick a mode explicitly at launch to
 override:
 ```sh
-qtop --theme=color     # or: qtop --theme color / qtop -t color
-QTOP_THEME=color qtop
-qtop --theme=auto      # same as the default
+atop --theme=color     # or: atop --theme color / atop -t color
+ATOP_THEME=color atop
+atop --theme=auto      # same as the default
 ```
 Press `t` at runtime to switch modes (auto ↔ color), or `a` to re-detect the
 terminal's background and re-sync the monochrome palette to it (switches
@@ -170,6 +168,9 @@ ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB valu
 so your terminal's palette decides how qtop looks. The drawing code asks for a
 semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 `src/lib/theme.ts` maps it to a colour.
+
+(The pre-rename `QTOP_THEME`, `QTOP_OTLP_PORT` and `QTOP_OPENCODE_PORT`
+environment variables still work as fallbacks.)
 
 ## Keys
 - `q` / `Esc` / `Ctrl+C` — quit
@@ -197,20 +198,18 @@ npm run build
 npm start
 ```
 
-## Launch as `qtop`
-Install the `bin` entries globally so you can type `qtop` (or `atop`) in any
-terminal:
+## Launch as `atop`
+Install the `bin` entry globally so you can type `atop` in any terminal:
 ```sh
 npm run build
 chmod +x dist/index.js
 npm link
 ```
-Then run `qtop` (or its alias `atop`) from anywhere (needs a real terminal
-at least 80×24). The link points at this folder's `dist/`, so after changing
-the source just re-run `npm run build` — no relink needed. To remove the
-global commands:
+Then run `atop` from anywhere (needs a real terminal at least 80×24). The
+link points at this folder's `dist/`, so after changing the source just
+re-run `npm run build` — no relink needed. To remove the global command:
 ```sh
-npm unlink -g qtop
+npm unlink -g atop-tui
 ```
 
 ## Test
@@ -239,7 +238,7 @@ Manual test of the TUI (needs a real terminal at least 80×24):
 7. `q` or `Esc` quits cleanly
 
 ## Screenshot
-The README image (`docs/screenshot.png`) is a real terminal capture of qtop
+The README image (`docs/screenshot.png`) is a real terminal capture of atop
 running on this machine. A generated variant is also available — it renders
 the actual tiles off-screen and converts the ANSI frame to an image:
 ```sh
@@ -250,17 +249,19 @@ rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg   #
 
 ## Release
 Tagged releases live at https://github.com/mehfuzh/qtop/releases.
-To cut a new one: bump `version` in `package.json`, update `QTOP_VERSION`'s
+To cut a new one: bump `version` in `package.json`, update `ATOP_VERSION`'s
 default in `install.sh`, then `git tag -a vX.Y.Z -m … && git push origin vX.Y.Z`
 and `gh release create vX.Y.Z`. Then publish the packages:
-- **npm**: `npm publish` (runs the build via `prepack`; needs `npm login` once)
-- **Homebrew**: in `Formula/qtop.rb` bump the tag in `url` and set `sha256` to
+- **npm**: `npm publish` (publishes `atop-tui`; runs the build via `prepack`;
+  needs `npm login` once)
+- **Homebrew**: in `Formula/atop.rb` bump the tag in `url` and set `sha256` to
   `curl -fsSL https://codeload.github.com/mehfuzh/qtop/tar.gz/refs/tags/vX.Y.Z | shasum -a 256`,
-  then copy the formula into the `mehfuzh/homebrew-tap` repo and push —
-  `brew upgrade qtop` picks it up. The tap's `Aliases/atop` symlink keeps
-  `brew install mehfuzh/tap/atop` working; once the release includes
-  `--version`, the formula's PTY smoke test can shrink to
-  `assert_match version.to_s, shell_output("#{bin}/qtop --version")`.
+  then copy the formula into the `mehfuzh/homebrew-tap` repo as `Formula/atop.rb`
+  and push — `brew upgrade atop` picks it up. Retire the old `qtop` formula
+  (or keep it briefly as a tap alias pointing at `atop`) so existing installs
+  migrate; once the release includes `--version`, the formula's PTY smoke
+  test can shrink to
+  `assert_match version.to_s, shell_output("#{bin}/atop --version")`.
 
 ## Contributing
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup,

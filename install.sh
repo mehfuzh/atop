@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# qtop installer: fetch a release tarball from GitHub, build, and link `qtop`.
+# atop installer: fetch a release tarball from GitHub, build, and link `atop`.
 #   curl -fsSL https://raw.githubusercontent.com/mehfuzh/qtop/main/install.sh | bash
-# Override the release with QTOP_VERSION=v0.1.0 (defaults to v0.2.0).
-# Pre-answer the agent-telemetry prompt with QTOP_TELEMETRY=yes|no.
+# Override the release with ATOP_VERSION=v0.2.0 (QTOP_VERSION still works).
+# Pre-answer the agent-telemetry prompt with ATOP_TELEMETRY=yes|no.
 set -euo pipefail
 
 REPO="mehfuzh/qtop"
-VERSION="${QTOP_VERSION:-v0.2.0}"
+VERSION="${ATOP_VERSION:-${QTOP_VERSION:-v0.2.0}}"
 
-die() { echo "qtop install: $*" >&2; exit 1; }
+die() { echo "atop install: $*" >&2; exit 1; }
 
 banner() {
   local y='' c='' d='' r=''
@@ -29,15 +29,15 @@ ASCII
   printf '  %s·  ·  ·  ·  ·%s  INSERT CPU TO CONTINUE\n' "$d" "$r"
   printf '%s' "$c"
   cat <<'ASCII'
-        _
-   __ _| |_ ___  _ __
-  / _` | __/ _ \| '_ \
- | (_| | || (_) | |_) |
-  \__, |\__\___/| .__/
-     |_|        |_|
+         _
+    __ _| |_ ___  _ __
+   / _` | __/ _ \| '_ \
+  | (_| | || (_) | |_) |
+   \__,_|\__\___/| .__/
+                 |_|
 ASCII
   printf '%s' "$r"
-  printf '  btop-like system monitor · waka waka\n\n'
+  printf '  an agentic process monitor · waka waka\n\n'
 }
 
 banner
@@ -54,7 +54,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 url="https://codeload.github.com/$REPO/tar.gz/refs/tags/$VERSION"
-echo "Downloading qtop ${VERSION}…"
+echo "Downloading atop ${VERSION}…"
 curl -fsSL "$url" -o "$tmp/qtop.tar.gz" || die "download failed: $url (does the tag exist?)"
 tar -xzf "$tmp/qtop.tar.gz" -C "$tmp"
 
@@ -68,21 +68,21 @@ echo "Building…"
 npm run build
 chmod +x dist/index.js
 
-echo "Linking qtop globally…"
+echo "Linking atop globally…"
 if ! npm link 2>/dev/null; then
   die "npm link failed (permissions?). Try: sudo bash install.sh, or run 'npm start' inside $src"
 fi
 
-echo "✔ Installed qtop ${VERSION} — run 'qtop' in a terminal at least 80×24."
+echo "✔ Installed atop ${VERSION} — run 'atop' in a terminal at least 80×24."
 
 # --- Agents tile: opt-in Claude Code telemetry -------------------------------
-# qtop's Agents tile shows live Claude Code sessions when the shell exports
-# OTLP pointed at qtop's loopback receiver. Ask once; append to the shell rc.
+# atop's Agents tile shows live Claude Code sessions when the shell exports
+# OTLP pointed at atop's loopback receiver. Ask once; append to the shell rc.
 
 telemetry_block() {
   cat <<'BLOCK'
 
-# qtop agents tile — Claude Code OTLP telemetry → qtop receiver
+# atop agents tile — Claude Code OTLP telemetry → atop receiver
 export CLAUDE_CODE_ENABLE_TELEMETRY=1
 export OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/json
@@ -104,12 +104,12 @@ setup_telemetry() {
     return 0
   fi
 
-  local answer="${QTOP_TELEMETRY:-}"
+  local answer="${ATOP_TELEMETRY:-${QTOP_TELEMETRY:-}}"
   if [ -z "$answer" ]; then
     echo
-    echo "qtop's Agents tile shows live Claude Code sessions (status, tokens, cost)."
+    echo "atop's Agents tile shows live Claude Code sessions (status, tokens, cost)."
     echo "Enable Claude Code telemetry? Adds OTLP exports to your shell rc so"
-    echo "'claude' reports to qtop's local receiver (127.0.0.1:4318, loopback only)."
+    echo "'claude' reports to atop's local receiver (127.0.0.1:4318, loopback only)."
     if [ -r /dev/tty ]; then
       printf 'Enable agent telemetry? [y/N] '
       read -r answer </dev/tty || answer=''

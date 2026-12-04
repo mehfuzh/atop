@@ -1,5 +1,5 @@
 {
-  "name": "qtop",
+  "name": "atop-tui",
   "version": "0.2.0",
   "description": "atop — an agentic process monitor: btop-like tiled system monitor TUI with live AI-agent sessions",
   "type": "module",
@@ -11,7 +11,6 @@
   "engines": { "node": ">=18" },
   "files": ["dist", "README.md", "LICENSE"],
   "bin": {
-    "qtop": "dist/index.js",
     "atop": "dist/index.js"
   },
   "scripts": {

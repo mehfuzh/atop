@@ -70,7 +70,7 @@ test('mungedDirs covers slash-only and full non-alphanumeric munging', () => {
 });
 
 test('findTranscript picks the newest jsonl in the cwd project dir', async () => {
-  const dir = await mkdtemp(path.join(tmpdir(), 'qtop-claude-'));
+  const dir = await mkdtemp(path.join(tmpdir(), 'atop-claude-'));
   try {
     const proj = path.join(dir, '-Users-me-app');
     await mkdir(proj);

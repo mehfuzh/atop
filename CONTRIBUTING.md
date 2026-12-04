@@ -1,11 +1,11 @@
-# Contributing to qtop
+# Contributing to atop
 
-Thanks for your interest in improving qtop! This guide covers how to set up,
+Thanks for your interest in improving atop! This guide covers how to set up,
 make changes, and get them merged.
 
 ## License
 
-qtop is released under the [MIT License](LICENSE). By contributing, you agree
+atop is released under the [MIT License](LICENSE). By contributing, you agree
 that your contributions will be licensed under the same terms. All runtime
 dependencies (Ink, React, systeminformation) are MIT-licensed as well — please
 keep new dependencies compatible with MIT.
@@ -74,7 +74,7 @@ Open an issue at https://github.com/mehfuzh/qtop/issues with:
 ## Releases (maintainers)
 
 Per the README and `install.sh`: bump `version` in `package.json`, update the
-`QTOP_VERSION` default in `install.sh`, then tag and publish:
+`ATOP_VERSION` default in `install.sh`, then tag and publish:
 
 ```sh
 git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z

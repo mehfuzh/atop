@@ -63,7 +63,7 @@ export type ColorSlot =
   | 'rx'
   /** outbound traffic: network upload, disk write */
   | 'tx'
-  /** the qtop name in the header */
+  /** the atop name in the header */
   | 'brand'
   /** per-agent-kind slots: every known tool gets its own colour */
   | 'claude' | 'docent' | 'opencode'
@@ -323,7 +323,7 @@ export function parseThemeRequest(argv: string[] = [], env?: string): ThemeReque
 /**
  * Auto mode: monochrome (black/white/gray only) with text slots matched to
  * the terminal's background — no hues and no painted background, so
- * sepia/white/dark terminals keep their own colour and qtop's text stays
+ * sepia/white/dark terminals keep their own colour and atop's text stays
  * readable on it.
  */
 export function themeForBackground(bg: 'light' | 'dark'): Theme {
@@ -332,7 +332,7 @@ export function themeForBackground(bg: 'light' | 'dark'): Theme {
 
 /**
  * Resolve the theme from the command line and the environment.
- * Accepts `--theme=name`, `--theme name`, `-t name` and `QTOP_THEME`.
+ * Accepts `--theme=name`, `--theme name`, `-t name` and `ATOP_THEME`.
  * Defaults to the color mode; the hive style applies in every mode.
  */
 export function parseTheme(argv: string[] = [], env?: string): Theme {
