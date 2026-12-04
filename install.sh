@@ -21,7 +21,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 url="https://codeload.github.com/$REPO/tar.gz/refs/tags/$VERSION"
-echo "Downloading qtop $VERSION…"
+echo "Downloading qtop ${VERSION}…"
 curl -fsSL "$url" -o "$tmp/qtop.tar.gz" || die "download failed: $url (does the tag exist?)"
 tar -xzf "$tmp/qtop.tar.gz" -C "$tmp"
 
