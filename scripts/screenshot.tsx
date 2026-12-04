@@ -5,11 +5,19 @@ import { render } from 'ink';
 import { Dashboard } from '../src/App.js';
 import { getMeta, collect, type Sample } from '../src/lib/stats.js';
 import type { History } from '../src/hooks/useStats.js';
+import { COLOR_THEME, colorThemeFor, monoThemeFor } from '../src/lib/theme.js';
 import { ansiToSvg } from './ansi-svg.js';
 
 const COLS = 110;
 const ROWS = 34;
 const SAMPLES = 48;
+
+// --sepia shoots the light/sepia look (auto mono by default, --color for hues)
+const args = process.argv.slice(2);
+const sepia = args.includes('--sepia');
+const colorMode = args.includes('--color') || args.includes('--theme=color');
+const theme = sepia ? (colorMode ? colorThemeFor('light') : monoThemeFor('light')) : COLOR_THEME;
+const OUT = sepia ? 'docs/screenshot-sepia.svg' : 'docs/screenshot.svg';
 
 class Capture extends Writable {
   frames: string[] = [];
@@ -46,7 +54,7 @@ async function main() {
   stdin.setRawMode = () => {};
 
   const app = render(
-    <Dashboard sample={sample!} meta={meta} hist={hist} paused={false} columns={COLS} rows={ROWS} />,
+    <Dashboard sample={sample!} meta={meta} hist={hist} paused={false} columns={COLS} rows={ROWS} theme={theme} />,
     // debug: write each full frame verbatim, no cursor/erase sequences
     { stdout: stdout as never, stdin: stdin as never, debug: true, exitOnCtrlC: false, patchConsole: false }
   );
@@ -56,8 +64,8 @@ async function main() {
 
   if (!frame) throw new Error('no frame captured');
   mkdirSync('docs', { recursive: true });
-  writeFileSync('docs/screenshot.svg', ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'qtop' }));
-  process.stderr.write('wrote docs/screenshot.svg\n');
+  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'qtop', surface: sepia ? 'sepia' : 'dark' }));
+  process.stderr.write(`wrote ${OUT}\n`);
 }
 
 void main();

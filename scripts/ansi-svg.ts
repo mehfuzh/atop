@@ -1,15 +1,39 @@
 /** Minimal ANSI (SGR) -> SVG renderer for terminal screenshots. */
 
-/** Terminal slots 0–7 and their bright variants, as this palette paints them. */
-const PALETTE: Record<number, string> = {
-  30: '#565f89', 31: '#f7768e', 32: '#9ece6a', 33: '#e0af68',
-  34: '#7aa2f7', 35: '#bb9af7', 36: '#7dcfff', 37: '#a9b1d6',
-  90: '#565f89', 91: '#f7768e', 92: '#9ece6a', 93: '#e0af68',
-  94: '#7aa2f7', 95: '#bb9af7', 96: '#7dcfff', 97: '#c0caf5',
+/** A terminal surface: background, default ink and the 16 ANSI slots. */
+interface Surface {
+  bg: string;
+  fg: string;
+  title: string;
+  palette: Record<number, string>;
+}
+
+/** Dark terminal (Tokyo Night-ish). */
+const DARK: Surface = {
+  bg: '#1a1b26',
+  fg: '#c0caf5',
+  title: '#565f89',
+  palette: {
+    30: '#565f89', 31: '#f7768e', 32: '#9ece6a', 33: '#e0af68',
+    34: '#7aa2f7', 35: '#bb9af7', 36: '#7dcfff', 37: '#a9b1d6',
+    90: '#565f89', 91: '#f7768e', 92: '#9ece6a', 93: '#e0af68',
+    94: '#7aa2f7', 95: '#bb9af7', 96: '#7dcfff', 97: '#c0caf5',
+  },
 };
 
-const BG = '#1a1b26';
-const FG = '#c0caf5';
+/** Sepia paper terminal: warm background, dark brown ink, muted hues. */
+const SEPIA: Surface = {
+  bg: '#f4ecd8',
+  fg: '#4a3f35',
+  title: '#9c8b76',
+  palette: {
+    30: '#4a3f35', 31: '#a04b3c', 32: '#5f7a3d', 33: '#9a7b2f',
+    34: '#4f6d8f', 35: '#8a5a83', 36: '#3f7d7a', 37: '#6b5d4f',
+    90: '#9c8b76', 91: '#b0563f', 92: '#6b8a42', 93: '#a8862f',
+    94: '#57799e', 95: '#96628e', 96: '#468a86', 97: '#332b22',
+  },
+};
+
 const FONT = "Menlo, Monaco, 'Courier New', monospace";
 const FONT_SIZE = 14;
 const CHAR_W = FONT_SIZE * 0.6;
@@ -28,7 +52,7 @@ interface Run {
 const esc = (s: string): string =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function parseLine(line: string, state: { fg: string; bold: boolean; dim: boolean }): Run[] {
+function parseLine(line: string, state: { fg: string; bold: boolean; dim: boolean }, surface: Surface): Run[] {
   const runs: Run[] = [];
   const re = /\x1b\[([0-9;?]*)([A-Za-z])/g;
   let pos = 0;
@@ -45,12 +69,12 @@ function parseLine(line: string, state: { fg: string; bold: boolean; dim: boolea
     const codes = (m[1] || '0').split(';').map(Number);
     for (let i = 0; i < codes.length; i++) {
       const c = codes[i];
-      if (c === 0) { state.fg = FG; state.bold = false; state.dim = false; }
+        if (c === 0) { state.fg = surface.fg; state.bold = false; state.dim = false; }
       else if (c === 1) state.bold = true;
       else if (c === 2) state.dim = true;
       else if (c === 22) { state.bold = false; state.dim = false; }
-      else if (c === 39) state.fg = FG;
-      else if (PALETTE[c]) state.fg = PALETTE[c];
+        else if (c === 39) state.fg = surface.fg;
+        else if (surface.palette[c]) state.fg = surface.palette[c]!;
       else if (c === 38 && codes[i + 1] === 2) {
         state.fg = `rgb(${codes[i + 2]},${codes[i + 3]},${codes[i + 4]})`;
         i += 4;
@@ -63,18 +87,32 @@ function parseLine(line: string, state: { fg: string; bold: boolean; dim: boolea
   return runs;
 }
 
-export function ansiToSvg(ansi: string, opts: { columns: number; rows: number; title: string }): string {
+export function ansiToSvg(
+  ansi: string,
+  opts: { columns: number; rows: number; title: string; surface?: 'dark' | 'sepia' }
+): string {
   const { columns, rows, title } = opts;
+  const surface = opts.surface === 'sepia' ? SEPIA : DARK;
   const width = Math.ceil(PAD_X * 2 + columns * CHAR_W);
   const height = CHROME_H + PAD_Y * 2 + rows * LINE_H;
-  const state = { fg: FG, bold: false, dim: false };
+  const state = { fg: surface.fg, bold: false, dim: false };
 
   const lines = ansi.split('\n').slice(0, rows).map((line, i) => {
     const y = CHROME_H + PAD_Y + i * LINE_H + 13;
-    const tspans = parseLine(line, state)
+    // Pin every glyph to its own cell with a per-character x list: hexagon
+    // and block glyphs are wider than one text advance in many fonts, and
+    // letting them flow shifts the rest of the line (the "distorted" look).
+    let col = 0;
+    const tspans = parseLine(line, state, surface)
       .map((r) => {
+        const chars = Array.from(r.text);
+        const xs = chars
+          .map((_, j) => Math.round((PAD_X + (col + j) * CHAR_W) * 100) / 100)
+          .join(' ');
+        col += chars.length;
         const attrs =
-          (r.fg !== FG ? ` fill="${r.fg}"` : '') +
+          ` x="${xs}"` +
+          (r.fg !== surface.fg ? ` fill="${r.fg}"` : '') +
           (r.bold ? ' font-weight="bold"' : '') +
           (r.dim ? ' opacity="0.6"' : '');
         return `<tspan${attrs}>${esc(r.text)}</tspan>`;
@@ -83,13 +121,9 @@ export function ansiToSvg(ansi: string, opts: { columns: number; rows: number; t
     return `  <text x="${PAD_X}" y="${y}" xml:space="preserve">${tspans}</text>`;
   });
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="${FONT}" font-size="${FONT_SIZE}" fill="${FG}">
-  <rect width="${width}" height="${height}" rx="10" fill="${BG}"/>
-  <circle cx="20" cy="18" r="6" fill="#ff5f56"/>
-  <circle cx="40" cy="18" r="6" fill="#ffbd2e"/>
-  <circle cx="60" cy="18" r="6" fill="#27c93f"/>
-  <text x="${width / 2}" y="23" text-anchor="middle" fill="#565f89">${esc(title)}</text>
-${lines.join('\n')}
-</svg>
+  return `
+
+![Image](http://127.0.0.1:34561/v1/images/401faf44-362a-4651-84d0-a22ba275fb00.svg)
+
 `;
 }
