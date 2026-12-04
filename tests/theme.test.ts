@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ANSI_COLORS, COLOR_SLOTS, COLOR_THEME, LIGHT_COLOR_THEME, THEME_NAMES, UNICODE_GLYPHS,
+  ANSI_COLORS, COLOR_SLOTS, COLOR_THEME, LIGHT_COLOR_THEME, LIGHT_MONO_THEME, MONO_THEME,
+  THEME_NAMES, UNICODE_GLYPHS,
   getTheme, isAnsiColor, isThemeName, nextTheme, parseTheme, resolveColor, slotColor, tileColor,
 } from '../src/lib/theme.js';
 
-test('getTheme returns the color palette for both modes', () => {
+test('getTheme returns the mono palette for auto, color palette for color', () => {
   assert.equal(getTheme('color'), COLOR_THEME);
-  assert.equal(getTheme('auto'), COLOR_THEME); // auto adapts via colorThemeFor at runtime
+  assert.equal(getTheme('auto'), MONO_THEME); // auto adapts via monoThemeFor at runtime
 });
 
 test('isThemeName accepts auto and color only', () => {
@@ -25,7 +26,7 @@ test('nextTheme cycles auto → color and wraps', () => {
 
 test('parseTheme reads --theme=, --theme, -t and QTOP_THEME', () => {
   assert.equal(parseTheme(['--theme=color']), COLOR_THEME);
-  assert.equal(parseTheme(['--theme', 'auto']), COLOR_THEME);
+  assert.equal(parseTheme(['--theme', 'auto']), MONO_THEME);
   assert.equal(parseTheme(['-t', 'color']), COLOR_THEME);
   assert.equal(parseTheme([], 'color'), COLOR_THEME);
 });
@@ -53,7 +54,7 @@ test('resolveColor maps semantic slots to terminal colours', () => {
 });
 
 test('every theme fills every slot with a terminal colour name', () => {
-  for (const t of [COLOR_THEME, LIGHT_COLOR_THEME]) {
+  for (const t of [COLOR_THEME, LIGHT_COLOR_THEME, MONO_THEME, LIGHT_MONO_THEME]) {
     for (const slot of COLOR_SLOTS) {
       assert.ok(isAnsiColor(slotColor(t, slot)), `${t.name}/${slot}`);
       assert.ok(ANSI_COLORS.includes(slotColor(t, slot)));
@@ -67,7 +68,7 @@ test('every theme fills every slot with a terminal colour name', () => {
 });
 
 test('every theme draws with block glyphs and the hive marker', () => {
-  for (const t of [COLOR_THEME, LIGHT_COLOR_THEME]) {
+  for (const t of [COLOR_THEME, LIGHT_COLOR_THEME, MONO_THEME, LIGHT_MONO_THEME]) {
     assert.equal(t.glyphs, UNICODE_GLYPHS);
     assert.equal(t.marker, '⬢ ');
     assert.equal(t.borderStyle, 'round');
@@ -78,4 +79,16 @@ test('every theme draws with block glyphs and the hive marker', () => {
 test('light palette uses dark text, dark palette light text', () => {
   assert.equal(COLOR_THEME.fg, 'white');
   assert.equal(LIGHT_COLOR_THEME.fg, 'black');
+});
+
+test('mono themes use only black/white/gray slots — no hues', () => {
+  const mono = ['black', 'white', 'gray', 'whiteBright'];
+  for (const t of [MONO_THEME, LIGHT_MONO_THEME]) {
+    assert.equal(t.name, 'auto');
+    for (const slot of COLOR_SLOTS) {
+      assert.ok(mono.includes(slotColor(t, slot)), `${t.label}/${slot} = ${slotColor(t, slot)}`);
+    }
+  }
+  assert.equal(MONO_THEME.fg, 'white');
+  assert.equal(LIGHT_MONO_THEME.fg, 'black');
 });

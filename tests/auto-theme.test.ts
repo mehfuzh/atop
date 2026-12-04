@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COLOR_THEME, LIGHT_COLOR_THEME, colorThemeFor, parseThemeRequest, themeForBackground } from '../src/lib/theme.js';
+import {
+  COLOR_THEME, LIGHT_COLOR_THEME, LIGHT_MONO_THEME, MONO_THEME,
+  colorThemeFor, monoThemeFor, parseThemeRequest, themeForBackground,
+} from '../src/lib/theme.js';
 import { backgroundFromColorFgbg, isLightColor, parseOsc11 } from '../src/lib/terminal.js';
 
 test('parseThemeRequest defaults to auto and reads explicit modes', () => {
@@ -24,10 +27,13 @@ test('parseThemeRequest: unknown values fall back to auto, argv wins over env', 
   assert.equal(parseThemeRequest(['--theme=auto'], 'color'), 'auto');
 });
 
-test('themeForBackground adapts the color palette to the terminal', () => {
-  assert.equal(themeForBackground('dark'), COLOR_THEME);
-  assert.equal(themeForBackground('light'), LIGHT_COLOR_THEME);
-  assert.equal(themeForBackground('light'), colorThemeFor('light'));
+test('themeForBackground picks the monochrome palette for the terminal', () => {
+  assert.equal(themeForBackground('dark'), MONO_THEME);
+  assert.equal(themeForBackground('light'), LIGHT_MONO_THEME);
+  assert.equal(themeForBackground('light'), monoThemeFor('light'));
+  // auto is monochrome, distinct from the color mode's palettes
+  assert.notEqual(themeForBackground('dark'), COLOR_THEME);
+  assert.notEqual(themeForBackground('light'), LIGHT_COLOR_THEME);
 });
 
 test('auto color themes keep the terminal background and use readable text slots', () => {

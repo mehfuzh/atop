@@ -44,16 +44,19 @@ npm run dev
 ```
 
 ## Modes
-Two display modes, both in the hive style: `auto` (the default — adapts the
-color palette to your terminal's background) and `color` (fixed btop-like
-colours with green/amber/red node health). Both draw bars with block/hex glyphs.
+Two display modes, both in the hive style: `auto` (the default — monochrome
+black/white/gray matched to your terminal's background) and `color` (fixed
+btop-like colours with green/amber/red node health). Both draw bars with
+block/hex glyphs.
 
 In **auto** mode qtop asks your terminal for its background colour (OSC 11),
 falling back to `COLORFGBG` and then the macOS light/dark appearance, and
-adapts the **color** palette to match — dark text slots on a light terminal,
-light text slots on a dark one. Neither mode paints its own background, so
-your terminal's colour (sepia, white, dark, solarized, …) shows through and
-every text slot stays readable on it. Pick a mode explicitly at launch to
+draws **monochrome** — only black, white and gray slots, no hues. Dark text
+on a light terminal, light text on a dark one; node health is encoded by
+intensity (grey healthy → white warning → bright critical on dark terminals).
+Neither mode paints its own background, so your terminal's colour (sepia,
+white, dark, solarized, …) shows through and every text slot stays readable
+on it. Pick a mode explicitly at launch to
 override:
 ```sh
 qtop --theme=color     # or: qtop --theme color / qtop -t color
@@ -61,7 +64,8 @@ QTOP_THEME=color qtop
 qtop --theme=auto      # same as the default
 ```
 Press `t` at runtime to switch modes (auto ↔ color), or `a` to re-detect the
-terminal's background and re-sync the palette to it (switches back to auto).
+terminal's background and re-sync the monochrome palette to it (switches
+back to auto).
 
 All colours are **terminal colour slots**: themes only name the terminal's 16
 ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
@@ -73,7 +77,7 @@ semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 - `q` / `Esc` / `Ctrl+C` — quit
 - `space` — pause/resume sampling
 - `t` — switch mode (auto ↔ color)
-- `a` — re-sync the color palette to the terminal's background
+- `a` — re-sync the monochrome palette to the terminal's background
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour)
 

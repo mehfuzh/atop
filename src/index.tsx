@@ -16,9 +16,11 @@ if (args.includes('--version') || args.includes('-v')) {
 if (args.includes('--help') || args.includes('-h')) {
   console.log(`qtop v${VERSION} — btop-like tiled system monitor
 
-Usage: qtop [--theme=auto|color]   (or QTOP_THEME=… )
-       auto (default) adapts the color palette to your terminal's background.
-Keys:  q quit · space pause · t theme · a re-sync colors · tab select · ←↑↓→ move
+ Usage: qtop [--theme=auto|color]   (or QTOP_THEME=… )
+        auto (default) is monochrome: black/white/gray matched to your
+        terminal's background, so its own tint (sepia, …) shows through.
+        color uses fixed btop-like colours.
+ Keys:  q quit · space pause · t theme · a re-sync background · tab select · ←↑↓→ move
 Needs a real terminal of at least 80×24.`);
   process.exit(0);
 }

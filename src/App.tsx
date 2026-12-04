@@ -12,7 +12,7 @@ import { ProcTile } from './components/ProcTile.js';
 import { fmtUptime } from './lib/format.js';
 import { DEFAULT_LAYOUT, moveTile, cycleSelection, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
-import { COLOR_THEME, colorThemeFor, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
+import { COLOR_THEME, monoThemeFor, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
 import { detectBackground, type Background } from './lib/terminal.js';
 import { loadSlot } from './lib/graph.js';
 import { VERSION } from './lib/version.js';
@@ -132,9 +132,10 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
   const [themeName, setThemeName] = useState<ThemeName>(mode);
   const [bg, setBg] = useState<Background>(background);
   // Neither mode paints a background: the terminal keeps its own colour
-  // (sepia, white, dark, …); auto picks readable text slots for it.
+  // (sepia, white, dark, …). Auto is monochrome — black/white/gray slots
+  // matched to that background; color keeps the btop-like hues.
   const theme: Theme = themeName === 'auto'
-    ? { ...colorThemeFor(bg), label: 'auto' }
+    ? monoThemeFor(bg)
     : COLOR_THEME;
 
   useInput((input, key) => {

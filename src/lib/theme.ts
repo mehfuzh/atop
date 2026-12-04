@@ -181,6 +181,76 @@ export function colorThemeFor(bg: 'light' | 'dark'): Theme {
   return bg === 'light' ? LIGHT_COLOR_THEME : COLOR_THEME;
 }
 
+/**
+ * Auto mode for dark terminals: monochrome ("sepia") — only the terminal's
+ * black/white/gray slots, no hues. Health is encoded by intensity instead of
+ * colour: grey = healthy, white = warning, bright white = critical. No `bg`
+ * is painted, so the terminal's own tint (sepia, solarized, …) shows through.
+ */
+export const MONO_THEME: Theme = withSlots(
+  {
+    name: 'auto',
+    label: 'auto',
+    borderStyle: 'round',
+    glyphs: UNICODE_GLYPHS,
+    marker: '⬢ ',
+  },
+  {
+    fg: 'white',
+    muted: 'gray',
+    accent: 'whiteBright',
+    ok: 'gray',
+    warn: 'white',
+    crit: 'whiteBright',
+    rx: 'white',
+    tx: 'gray',
+    brand: 'white',
+    cpu: 'white',
+    gpu: 'white',
+    mem: 'white',
+    net: 'white',
+    disk: 'white',
+    proc: 'white',
+  }
+);
+
+/**
+ * Auto mode for light terminals (white, sepia, solarized-light, …): the same
+ * monochrome slots flipped to dark text — black/gray only, still no hues and
+ * no painted background.
+ */
+export const LIGHT_MONO_THEME: Theme = withSlots(
+  {
+    name: 'auto',
+    label: 'auto',
+    borderStyle: 'round',
+    glyphs: UNICODE_GLYPHS,
+    marker: '⬢ ',
+  },
+  {
+    fg: 'black',
+    muted: 'gray',
+    accent: 'black',
+    ok: 'gray',
+    warn: 'black',
+    crit: 'black',
+    rx: 'black',
+    tx: 'gray',
+    brand: 'black',
+    cpu: 'black',
+    gpu: 'black',
+    mem: 'black',
+    net: 'black',
+    disk: 'black',
+    proc: 'black',
+  }
+);
+
+/** The monochrome theme whose text slots suit the terminal's background. */
+export function monoThemeFor(bg: 'light' | 'dark'): Theme {
+  return bg === 'light' ? LIGHT_MONO_THEME : MONO_THEME;
+}
+
 /** Every mode, in cycle order. */
 export const THEME_NAMES: ThemeName[] = ['auto', 'color'];
 
@@ -189,11 +259,11 @@ export function isThemeName(value: string): value is ThemeName {
 }
 
 /**
- * The base theme for a mode. `auto` starts from the dark color palette; at
- * runtime it is adapted to the terminal's background via colorThemeFor.
+ * The base theme for a mode. `auto` starts from the dark monochrome palette;
+ * at runtime it is adapted to the terminal's background via monoThemeFor.
  */
-export function getTheme(_name: ThemeName): Theme {
-  return COLOR_THEME;
+export function getTheme(name: ThemeName): Theme {
+  return name === 'auto' ? MONO_THEME : COLOR_THEME;
 }
 
 /** The theme after `name` in the cycle (used by the `t` key). */
@@ -231,12 +301,13 @@ export function parseThemeRequest(argv: string[] = [], env?: string): ThemeReque
 }
 
 /**
- * Auto mode: the color theme with text slots matched to the terminal's
- * background — no background is painted, so sepia/white/dark terminals keep
- * their own colour and qtop's text stays readable on it.
+ * Auto mode: monochrome (black/white/gray only) with text slots matched to
+ * the terminal's background — no hues and no painted background, so
+ * sepia/white/dark terminals keep their own colour and qtop's text stays
+ * readable on it.
  */
 export function themeForBackground(bg: 'light' | 'dark'): Theme {
-  return colorThemeFor(bg);
+  return monoThemeFor(bg);
 }
 
 /**
