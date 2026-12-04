@@ -47,8 +47,11 @@ jobs:
 
       - name: Build and test the formula with Homebrew
         run: |
-          brew install --build-from-source --formula ./Formula/hivemon.rb
-          brew test hivemon
+          # brew no longer installs formulas by file path; use a local tap
+          brew tap-new mehfuzh/local-ci
+          cp Formula/hivemon.rb "$(brew --repository mehfuzh/local-ci)/Formula/hivemon.rb"
+          brew install --build-from-source mehfuzh/local-ci/hivemon
+          brew test mehfuzh/local-ci/hivemon
 
       - name: Commit bumped formula to main
         run: |
