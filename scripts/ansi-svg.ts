@@ -5,6 +5,7 @@ interface Surface {
   bg: string;
   fg: string;
   title: string;
+  chrome: string;
   palette: Record<number, string>;
 }
 
@@ -13,6 +14,7 @@ const DARK: Surface = {
   bg: '#1a1b26',
   fg: '#c0caf5',
   title: '#565f89',
+  chrome: '#16161e',
   palette: {
     30: '#565f89', 31: '#f7768e', 32: '#9ece6a', 33: '#e0af68',
     34: '#7aa2f7', 35: '#bb9af7', 36: '#7dcfff', 37: '#a9b1d6',
@@ -26,6 +28,7 @@ const SEPIA: Surface = {
   bg: '#f4ecd8',
   fg: '#4a3f35',
   title: '#9c8b76',
+  chrome: '#e9dfc7',
   palette: {
     30: '#4a3f35', 31: '#a04b3c', 32: '#5f7a3d', 33: '#9a7b2f',
     34: '#4f6d8f', 35: '#8a5a83', 36: '#3f7d7a', 37: '#6b5d4f',
@@ -121,9 +124,7 @@ export function ansiToSvg(
     return `  <text x="${PAD_X}" y="${y}" xml:space="preserve">${tspans}</text>`;
   });
 
-  return `
-
-![Image](http://127.0.0.1:34561/v1/images/401faf44-362a-4651-84d0-a22ba275fb00.svg)
+  return `![Image](http://127.0.0.1:34561/v1/images/64d59725-ed25-4b23-bc6b-f8dc32a0ad49.svg)
 
 `;
 }
