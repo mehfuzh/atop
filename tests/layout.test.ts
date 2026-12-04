@@ -4,22 +4,22 @@ import { DEFAULT_LAYOUT, SLOT_COUNT, moveTile, cycleSelection, toggleTile, type 
 
 const initial = (): TileState => ({ layout: [...DEFAULT_LAYOUT], sel: 0 });
 
-test('default layout fills all seven slots', () => {
+test('default layout fills all seven slots, Agents first', () => {
   assert.equal(DEFAULT_LAYOUT.length, SLOT_COUNT);
-  assert.deepEqual(DEFAULT_LAYOUT, ['cpu', 'gpu', 'mem', 'agents', 'disk', 'proc', 'net']);
+  assert.deepEqual(DEFAULT_LAYOUT, ['agents', 'gpu', 'mem', 'cpu', 'disk', 'proc', 'net']);
 });
 
-test('move right swaps CPU with GPU and selection follows', () => {
+test('move right swaps Agents with GPU and selection follows', () => {
   const s = moveTile(initial(), 'right');
   assert.equal(s.layout[0], 'gpu');
-  assert.equal(s.layout[1], 'cpu');
+  assert.equal(s.layout[1], 'agents');
   assert.equal(s.sel, 1);
 });
 
 test('move down from top-left swaps with mid-left', () => {
   const s = moveTile(initial(), 'down');
-  assert.equal(s.layout[0], 'agents');
-  assert.equal(s.layout[3], 'cpu');
+  assert.equal(s.layout[0], 'cpu');
+  assert.equal(s.layout[3], 'agents');
   assert.equal(s.sel, 3);
 });
 
@@ -81,10 +81,10 @@ test('toggleTile hides and shows the tile in a slot', () => {
 });
 
 test('hidden follows the tile when it moves, and moving preserves hidden', () => {
-  let s = toggleTile(initial(), 0); // cpu off
-  s = moveTile(s, 'right'); // cpu now in slot 1
-  assert.deepEqual(s.hidden, ['cpu']);
-  s = toggleTile(s, 1); // Ctrl+2 turns the (moved) cpu back on
+  let s = toggleTile(initial(), 0); // agents off
+  s = moveTile(s, 'right'); // agents now in slot 1
+  assert.deepEqual(s.hidden, ['agents']);
+  s = toggleTile(s, 1); // Ctrl+2 turns the (moved) agents back on
   assert.deepEqual(s.hidden, []);
 });
 

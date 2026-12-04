@@ -10,11 +10,10 @@ import { NetTile } from './components/NetTile.js';
 import { DiskTile } from './components/DiskTile.js';
 import { ProcTile } from './components/ProcTile.js';
 import { AgentsTile } from './components/AgentsTile.js';
-import { Tile } from './components/Tile.js';
 import { useAgents } from './hooks/useAgents.js';
 import type { AgentSession } from './lib/agents.js';
 import { fmtUptime } from './lib/format.js';
-import { DEFAULT_LAYOUT, moveTile, cycleSelection, toggleTile, TILE_NAMES, type TileId, type TileState, type Dir } from './lib/layout.js';
+import { DEFAULT_LAYOUT, moveTile, cycleSelection, toggleTile, type TileId, type TileState, type Dir } from './lib/layout.js';
 import type { Meta, Sample } from './lib/stats.js';
 import { COLOR_THEME, monoThemeFor, nextTheme, resolveColor, type Theme, type ThemeName } from './lib/theme.js';
 import { detectBackground, type Background } from './lib/terminal.js';
@@ -33,7 +32,7 @@ export interface DashboardProps {
   layout?: TileId[];
   /** selected slot, or -1 for no selection highlight */
   selected?: number;
-  /** tiles turned off (Ctrl+1..7) — drawn as dim placeholders in their slot */
+  /** tiles turned off (Ctrl+1..7) — removed entirely; neighbours take over the space */
   hidden?: TileId[];
   /** animation phase in radians (kept for compatibility; hives pulse with samples) */
   phase?: number;
@@ -83,17 +82,20 @@ export function Dashboard({
   const warning = loads.filter((l) => l >= 60 && l < 85).length;
   const critical = loads.filter((l) => l >= 85).length;
 
+  // turned-off tiles vanish entirely; their space goes to the neighbours
+  const off = (slot: number) => hidden.includes(layout[slot]);
+  const leftOff = off(0);
+  const rightOff = off(1) && off(2);
+  const rightColW = leftOff ? columns : rightW;
+  const lowerLeftOff = off(3) && off(5);
+  const lowerRightOff = off(4) && off(6);
+  const lowerLeftW = lowerRightOff ? columns : leftW;
+  const lowerRightW = lowerLeftOff ? columns : rightW;
+
   const tile = (slot: number, width: number, height: number) => {
     const isSelected = slot === selected;
     const id = layout[slot];
-    // turned-off tile: keep the slot, draw a dim placeholder with its number
-    if (hidden.includes(id)) {
-      return (
-        <Tile title={`${TILE_NAMES[id]} · off`} id={id} num={slot + 1} theme={theme} width={width} height={height} selected={isSelected}>
-          <Text dimColor>ctrl+{slot + 1} to show</Text>
-        </Tile>
-      );
-    }
+    if (hidden.includes(id)) return null;
     switch (id) {
       case 'cpu':
         return <CpuTile width={width} height={height} brand={meta.cpuBrand} load={sample.cpu} history={hist.cpu} selected={isSelected} num={slot + 1} phase={phase} theme={theme} />;
@@ -132,21 +134,30 @@ export function Dashboard({
       </Box>
 
       <Box height={topH}>
-        {tile(0, leftW, topH)}
-        <Box flexDirection="column" width={rightW}>
-          {tile(1, rightW, gpuH)}
-          {tile(2, rightW, topH - gpuH)}
-        </Box>
+        {!leftOff && tile(0, rightOff ? columns : leftW, topH)}
+        {!rightOff && (
+          <Box flexDirection="column" width={rightColW}>
+            {!off(1) && tile(1, rightColW, off(2) ? topH : gpuH)}
+            {!off(2) && tile(2, rightColW, off(1) ? topH : topH - gpuH)}
+          </Box>
+        )}
       </Box>
 
-      <Box height={midH}>
-        {tile(3, leftW, midH)}
-        {tile(4, rightW, midH)}
-      </Box>
-
-      <Box height={procH}>
-        {tile(5, leftW, procH)}
-        {tile(6, rightW, procH)}
+      {/* mid + bottom as two columns: a hidden tile's height flows to its
+          column partner (hide 4 → Network below grows into its room) */}
+      <Box height={midH + procH}>
+        {!lowerLeftOff && (
+          <Box flexDirection="column" width={lowerLeftW}>
+            {!off(3) && tile(3, lowerLeftW, midH + (off(5) ? procH : 0))}
+            {!off(5) && tile(5, lowerLeftW, procH + (off(3) ? midH : 0))}
+          </Box>
+        )}
+        {!lowerRightOff && (
+          <Box flexDirection="column" width={lowerRightW}>
+            {!off(4) && tile(4, lowerRightW, midH + (off(6) ? procH : 0))}
+            {!off(6) && tile(6, lowerRightW, procH + (off(4) ? midH : 0))}
+          </Box>
+        )}
       </Box>
 
       <Box height={1} paddingX={1}>

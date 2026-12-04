@@ -5,6 +5,12 @@ import {
   type AgentSession,
 } from '../lib/agents.js';
 import { agentExportsTelemetry } from '../lib/agent-env.js';
+import {
+  applyClaudeSnapshot, fetchClaudeSnapshot, type TranscriptCacheEntry,
+} from '../lib/claude.js';
+import {
+  applyOpencodeStatus, fetchOpencodeStatus, opencodePort,
+} from '../lib/opencode.js';
 import { DEFAULT_OTLP_PORT, startOtlpServer } from '../lib/otlp-server.js';
 
 export interface AgentsData {
@@ -23,6 +29,7 @@ export function useAgents(paused = false): AgentsData {
   const [error, setError] = useState<string | null>(null);
   const store = useRef(new Map<string, AgentSession>());
   const cumulative = useRef(new Map<string, number>());
+  const claudeCache = useRef(new Map<number, TranscriptCacheEntry>());
   const pausedRef = useRef(paused);
   pausedRef.current = paused;
 
@@ -75,6 +82,34 @@ export function useAgents(paused = false): AgentsData {
         }));
         if (stopped || pausedRef.current) return;
         discoverAgents(store.current, procs);
+        // opencode reports its own busy/idle over HTTP — poll it so its
+        // rows show real activity, not just "process exists". Auth-gated
+        // or unreachable servers fall back to idle-only discovery.
+        const now = Date.now();
+        await Promise.all(procs.map(async (p) => {
+          if (procKind(p) !== 'opencode') return;
+          if (!store.current.has(`pid:${p.pid}`)) return; // helper / telemetry row / gone
+          const port = opencodePort(`${p.command ?? ''} ${p.params ?? ''}`);
+          const status = await fetchOpencodeStatus(port);
+          if (status && !stopped && !pausedRef.current) {
+            applyOpencodeStatus(store.current, p.pid, status, now);
+          }
+        }));
+        // claude has no status server, but it appends every session to a
+        // JSONL transcript — read each live claude's transcript for real
+        // state, tokens and model. No telemetry env vars needed.
+        await Promise.all(procs.map(async (p) => {
+          if (procKind(p) !== 'claude') return;
+          if (!store.current.has(`pid:${p.pid}`)) return; // helper / telemetry row / gone
+          const snap = await fetchClaudeSnapshot(p.pid, claudeCache.current);
+          if (snap && !stopped && !pausedRef.current) {
+            applyClaudeSnapshot(store.current, p.pid, snap);
+          }
+        }));
+        for (const pid of claudeCache.current.keys()) {
+          if (!store.current.has(`pid:${pid}`)) claudeCache.current.delete(pid);
+        }
+        if (stopped || pausedRef.current) return;
         setSessions(sortSessions(store.current));
       } catch { /* scan is best-effort */ }
     };

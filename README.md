@@ -25,16 +25,30 @@ display modes (auto, color).
   (SIGTERM, after a `y/n` confirmation)
 - **Agents** — live AI-agent sessions (Claude Code this release) from their
   OpenTelemetry export: one row per session with a status glyph
-  (`●` working, `○` idle, `✓` done, `!` blocked/needs you), model, tokens and
-  cost. Each known tool gets its own colour in color mode — claude magenta,
-  docent cyan, opencode green (auto/mono collapses them like every slot).
+  (`●` working, `○` idle, `✓` done, `!` blocked/needs you), model and tokens.
+  Model names are compacted to fit (`claude-sonnet-4-5-20250929` →
+  `sonnet-4.5`); only genuinely long names get an ellipsis.
+   Each known tool gets its own colour in color mode — claude magenta,
+   docent cyan, opencode green (auto/mono collapses them like every slot).
+   A session hive sits above the rows: one hexagon per session, lit filled
+   in the agent's colour while it's working (`⬢`), amber when blocked,
+   hollow grey (`⬡`) when quiet — same order as the rows.
   qtop runs its own loopback OTLP/JSON receiver (port 4318, override
   with `QTOP_OTLP_PORT`) — no external collector needed. qtop also scans
   local processes every few seconds, so every running `claude` (and
   `docent`/`opencode`) shows up as an idle row even without telemetry;
-  tokens/cost fill in once it exports. Helper processes (Claude's browser
+  tokens fill in once it exports. Helper processes (Claude's browser
   bridge, docent's daemon/workers) are ignored, and a session that exports
   telemetry is shown once, not twice.
+  opencode rows go further: qtop polls opencode's own local server
+  (`GET /session/status`, port from its `--port` flag or 4096; override with
+  `QTOP_OPENCODE_PORT`) so they show ● working / ! blocked in real time —
+  no telemetry needed. Auth-gated servers fall back to idle-only rows.
+  claude rows likewise read Claude Code's own session transcripts
+  (`~/.claude/projects/…/*.jsonl`, matched by the process's working
+  directory), so state, tokens and model fill in without any telemetry
+  setup. Telemetry, when configured, still takes over with its own richer
+  session row.
   Add this to your
   `~/.zshrc` (or export it in the shell you run `claude` from):
   ```sh
@@ -54,6 +68,32 @@ display modes (auto, color).
 Tiles are movable: `Tab` selects a tile (white border, ◆ marker) and the arrow
 keys swap it with the neighbouring tile in that direction. The slot sizes stay
 fixed, so any tile can live in any slot and the layout still reflows on resize.
+Agents is tile #1 by default — sessions get the large top-left slot, CPU sits
+mid-left.
+
+## Install with Homebrew (macOS / Linux)
+```sh
+brew install mehfuzh/tap/qtop
+```
+Builds from the tagged release with Homebrew's own Node — nothing else
+needed. Installs both `qtop` and `atop` (agent top) on your PATH — same
+tool. You can also install it by the alias: `brew install mehfuzh/tap/atop`.
+Upgrade with `brew upgrade qtop`, remove with `brew uninstall qtop`,
+sanity-check the install with `brew test mehfuzh/tap/qtop`.
+The formula lives in [`Formula/qtop.rb`](Formula/qtop.rb) and is published
+through the [mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap)
+tap.
+
+## Install with npm
+Requires Node.js 18+:
+```sh
+npm install -g qtop
+```
+Installs `qtop` plus the alias `atop` (agent top). Note: on Linux, `atop`
+is also the name of the distro's Advanced TOP monitor — if you have that
+installed, use `qtop` to avoid the clash. (The `atop` name on the npm
+registry itself belongs to an unrelated package, so the package is
+published as `qtop`.)
 
 ## Install with curl (from the GitHub release)
 Requires Node.js 18+ and npm. Downloads the release source, builds it, and
@@ -117,9 +157,11 @@ semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 - `a` — re-sync the monochrome palette to the terminal's background
 - `Tab` / `Shift+Tab` — select next/previous tile
 - `Ctrl+1`…`Ctrl+7` (plain `1`…`7` also works) — turn the tile in that slot
-  off/on; slot numbers are shown in the tile titles (`1·CPU …`). A hidden
-  tile keeps its slot as a dim placeholder and can still be selected/moved;
-  `f` turns the Processes tile back on automatically
+  off/on; slot numbers are shown in the tile titles (`1·Agents …`). A hidden
+  tile disappears entirely and its neighbours take over the space — e.g.
+  hiding `4` (Disk) lets Network below grow into its room; press the number
+  again to bring it back to its old slot. `f` turns the Processes tile back
+  on automatically
 - `←` `↑` `↓` `→` — move the selected tile (swaps with its neighbour);
   with the Processes tile selected, `↑`/`↓` move the process cursor instead
 - `f` — filter processes (matches command line, name, PID or user; Enter keeps the filter,
@@ -135,15 +177,17 @@ npm start
 ```
 
 ## Launch as `qtop`
-Install the `bin` entry globally so you can type `qtop` in any terminal:
+Install the `bin` entries globally so you can type `qtop` (or `atop`) in any
+terminal:
 ```sh
 npm run build
 chmod +x dist/index.js
 npm link
 ```
-Then run `qtop` from anywhere (needs a real terminal at least 80×24).
-The link points at this folder's `dist/`, so after changing the source just
-re-run `npm run build` — no relink needed. To remove the global command:
+Then run `qtop` (or its alias `atop`) from anywhere (needs a real terminal
+at least 80×24). The link points at this folder's `dist/`, so after changing
+the source just re-run `npm run build` — no relink needed. To remove the
+global commands:
 ```sh
 npm unlink -g qtop
 ```
@@ -187,7 +231,15 @@ rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg   #
 Tagged releases live at https://github.com/mehfuzh/qtop/releases.
 To cut a new one: bump `version` in `package.json`, update `QTOP_VERSION`'s
 default in `install.sh`, then `git tag -a vX.Y.Z -m … && git push origin vX.Y.Z`
-and `gh release create vX.Y.Z`.
+and `gh release create vX.Y.Z`. Then publish the packages:
+- **npm**: `npm publish` (runs the build via `prepack`; needs `npm login` once)
+- **Homebrew**: in `Formula/qtop.rb` bump the tag in `url` and set `sha256` to
+  `curl -fsSL https://codeload.github.com/mehfuzh/qtop/tar.gz/refs/tags/vX.Y.Z | shasum -a 256`,
+  then copy the formula into the `mehfuzh/homebrew-tap` repo and push —
+  `brew upgrade qtop` picks it up. The tap's `Aliases/atop` symlink keeps
+  `brew install mehfuzh/tap/atop` working; once the release includes
+  `--version`, the formula's PTY smoke test can shrink to
+  `assert_match version.to_s, shell_output("#{bin}/qtop --version")`.
 
 ## Contributing
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup,

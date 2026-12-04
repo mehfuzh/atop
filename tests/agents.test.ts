@@ -4,7 +4,7 @@ import { parseLogs, parseMetrics } from '../src/lib/otlp.js';
 import {
   DONE_AFTER_MS, IDLE_AFTER_MS, PRUNE_AFTER_MS,
   KIND_SLOT,
-  applyEvents, applyMetrics, fmtCost, fmtTokens, sortSessions, telemetryHint, tickStates,
+  applyEvents, applyMetrics, fmtCost, fmtTokens, sessionHive, shortModel, sortSessions, telemetryHint, tickStates,
   type AgentSession,
 } from '../src/lib/agents.js';
 import { COLOR_THEME, LIGHT_COLOR_THEME, MONO_THEME, slotColor } from '../src/lib/theme.js';
@@ -147,6 +147,22 @@ test('token and cost formatting', () => {
   assert.equal(fmtCost(0), '$0.00');
 });
 
+test('shortModel strips brand, provider and dates, compacts versions', () => {
+  assert.equal(shortModel('claude-sonnet-4-5-20250929'), 'sonnet-4.5');
+  assert.equal(shortModel('claude-sonnet-4-6'), 'sonnet-4.6');
+  assert.equal(shortModel('claude-opus-4-1'), 'opus-4.1');
+  assert.equal(shortModel('claude-3-5-haiku-20241022'), 'haiku-3.5');
+  assert.equal(shortModel('anthropic/claude-opus-4-5-20251101'), 'opus-4.5');
+  assert.equal(shortModel('claude-sonnet-4-5@20250929'), 'sonnet-4.5');
+  assert.equal(shortModel('claude-opus-4-2025-05-14'), 'opus-4');
+  assert.equal(shortModel('claude-sonnet-4-5-latest'), 'sonnet-4.5');
+  // non-claude models keep their shape, minus provider/dates
+  assert.equal(shortModel('openai/gpt-5.1-codex'), 'gpt-5.1-codex');
+  assert.equal(shortModel('gpt-4-1'), 'gpt-4.1');
+  assert.equal(shortModel('grok-code'), 'grok-code');
+  assert.equal(shortModel(''), '');
+});
+
 test('every known agent kind has its own colour slot, distinct in color mode', () => {
   const kinds = ['claude', 'docent', 'opencode'] as const;
   const dark = kinds.map((k) => slotColor(COLOR_THEME, KIND_SLOT[k]));
@@ -154,6 +170,30 @@ test('every known agent kind has its own colour slot, distinct in color mode', (
   assert.equal(new Set(dark).size, kinds.length);
   assert.equal(new Set(light).size, kinds.length);
   for (const k of kinds) assert.equal(slotColor(MONO_THEME, KIND_SLOT[k]), 'white'); // mono collapses
+});
+
+test('sessionHive: working agents light up in their kind colour, blocked warns, quiet stays hollow', () => {
+  const mk = (id: string, kind: AgentSession['kind'], state: AgentSession['state']): AgentSession => ({
+    id, kind, model: null, state, tokens: 0, cost: 0, cwd: null,
+    startedAt: 0, lastActivityAt: 0, lastEvent: null,
+  });
+  const sessions = new Map<string, AgentSession>([
+    ['a', mk('a', 'claude', 'idle')],
+    ['b', mk('b', 'docent', 'working')],
+    ['c', mk('c', 'opencode', 'blocked')],
+    ['d', mk('d', 'claude', 'done')],
+  ]);
+  const cells = sessionHive(sessions);
+  // ordered like the rows: blocked, working, then quiet
+  assert.deepEqual(cells.map((c) => c.state), ['blocked', 'working', 'idle', 'done']);
+  assert.equal(cells[0].glyph, '⬢');
+  assert.equal(cells[0].slot, 'warn');
+  assert.equal(cells[1].glyph, '⬢');
+  assert.equal(cells[1].slot, KIND_SLOT.docent);
+  assert.equal(cells[2].glyph, '⬡');
+  assert.equal(cells[2].slot, 'muted');
+  assert.equal(cells[3].glyph, '⬡');
+  assert.deepEqual(sessionHive(new Map()), []);
 });
 
 test('telemetryHint: configured shell shows "no agent configured", otherwise the env snippet', () => {

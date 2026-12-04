@@ -10,7 +10,8 @@
 export type TileId = 'cpu' | 'gpu' | 'mem' | 'net' | 'disk' | 'proc' | 'agents';
 export type Dir = 'up' | 'down' | 'left' | 'right';
 
-export const DEFAULT_LAYOUT: TileId[] = ['cpu', 'gpu', 'mem', 'agents', 'disk', 'proc', 'net'];
+// Agents is tile #1: sessions get the large top-left slot by default
+export const DEFAULT_LAYOUT: TileId[] = ['agents', 'gpu', 'mem', 'cpu', 'disk', 'proc', 'net'];
 export const SLOT_COUNT = DEFAULT_LAYOUT.length;
 
 export interface TileState {
@@ -18,7 +19,8 @@ export interface TileState {
   layout: TileId[];
   /** currently selected slot */
   sel: number;
-  /** tiles turned off (Ctrl+1..7); they keep their slot as a dim placeholder */
+  /** tiles turned off (Ctrl+1..7); they keep their slot in the layout, but
+   *  are not drawn — neighbouring tiles take over their space */
   hidden?: TileId[];
 }
 
@@ -57,7 +59,8 @@ export function moveTile(state: TileState, dir: Dir): TileState {
 }
 
 /** Toggle the tile occupying `slot` on/off (Ctrl+1..7, slot is 0-based).
- *  The tile keeps its slot either way; only its rendering is turned off. */
+ *  The tile keeps its slot either way; hidden tiles vanish and their
+ *  neighbours grow into the freed space until it is toggled back on. */
 export function toggleTile(state: TileState, slot: number): TileState {
   const id = state.layout[slot];
   if (!id) return state;

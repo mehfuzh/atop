@@ -2,9 +2,10 @@ import React from 'react';
 import { Text } from 'ink';
 import { Tile } from './Tile.js';
 import {
-  KIND_SLOT, STATE_GLYPH, STATE_SLOT, fmtCost, fmtTokens, shortId, telemetryHint,
+  KIND_SLOT, STATE_GLYPH, STATE_SLOT, fmtTokens, sessionHive, shortId, shortModel, telemetryHint,
   type AgentSession,
 } from '../lib/agents.js';
+import { hexHiveRows } from '../lib/hive.js';
 import { COLOR_THEME, resolveColor, type Theme } from '../lib/theme.js';
 
 interface Props {
@@ -21,7 +22,7 @@ interface Props {
   theme?: Theme;
 }
 
-/** One row per agent session: status first (Herdr's lesson), tokens/cost second. */
+/** One row per agent session: status first (Herdr's lesson), tokens second. */
 export function AgentsTile({ width, height, sessions, port, error = null, selected, num, theme = COLOR_THEME }: Props) {
   const inner = width - 4;
   const working = sessions.filter((s) => s.state === 'working').length;
@@ -46,26 +47,46 @@ export function AgentsTile({ width, height, sessions, port, error = null, select
     );
   }
 
-  const maxRows = Math.max(1, height - 3);
+  // session hive above the rows: working agents light up filled in their
+  // kind colour, blocked ones amber, quiet ones stay hollow grey. Only when
+  // the slot has room for the hive plus at least one row.
+  const cells = sessionHive(new Map(sessions.map((s) => [s.id, s])));
+  const hiveRows = height >= 5
+    ? hexHiveRows(cells, inner, height >= 7 ? 2 : 1)
+    : [];
+  const maxRows = Math.max(1, height - 3 - hiveRows.length);
   const rows = sessions.slice(0, maxRows);
-  // glyph(2) + kind(8) + id(9) + state(8) fixed; model gets the rest, capped
-  const modelW = Math.max(6, Math.min(24, inner - 44));
-  const header = '  ' + 'AGENT'.padEnd(8) + ' ' + 'SESSION'.padEnd(9) + 'MODEL'.padEnd(modelW) + ' ' + 'STATE'.padEnd(8) + 'TOKENS'.padStart(7) + 'COST'.padStart(8);
+  // glyph(2) + kind(8) + id(9) + state(8) + tokens(7) fixed; model gets the
+  // rest, capped (cost column removed — claude transcripts rarely record it)
+  const modelW = Math.max(6, Math.min(32, inner - 36));
+  const header = '  ' + 'AGENT'.padEnd(8) + ' ' + 'SESSION'.padEnd(9) + 'MODEL'.padEnd(modelW) + ' ' + 'STATE'.padEnd(8) + 'TOKENS'.padStart(7);
 
   return (
     <Tile title={title} id="agents" num={num} theme={theme} width={width} height={height} selected={selected}>
       <Text dimColor wrap="truncate-end">{header}</Text>
-      {rows.map((s) => (
+      {hiveRows.map((row, r) => (
+        <Text key={`h${r}`} wrap="truncate-end">
+          {' '.repeat(row.indent)}
+          {row.nodes.map((cell, c) => (
+            <Text key={c} color={resolveColor(theme, cell.slot)}>{cell.glyph}{c < row.nodes.length - 1 ? ' ' : ''}</Text>
+          ))}
+        </Text>
+      ))}
+        {rows.map((s) => {
+          // compact name first; only truly long names get an ellipsis
+          const full = s.model ? shortModel(s.model) : '—';
+          const model = full.length > modelW ? full.slice(0, modelW - 1) + '…' : full;
+          return (
         <Text key={s.id} wrap="truncate-end">
           <Text color={resolveColor(theme, STATE_SLOT[s.state])}>{STATE_GLYPH[s.state]}</Text>{' '}
           <Text color={resolveColor(theme, KIND_SLOT[s.kind])}>{s.kind.padEnd(8)}</Text>{' '}
           {shortId(s.id).padEnd(9)}
-          {(s.model ?? '—').slice(0, modelW).padEnd(modelW)}{' '}
+            {model.padEnd(modelW)}{' '}
           <Text color={resolveColor(theme, STATE_SLOT[s.state])}>{s.state.padEnd(8)}</Text>
           {fmtTokens(s.tokens).padStart(7)}
-          {fmtCost(s.cost).padStart(8)}
         </Text>
-      ))}
+          );
+        })}
     </Tile>
   );
 }

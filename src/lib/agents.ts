@@ -262,6 +262,28 @@ export const KIND_SLOT: Record<AgentKind, ColorSlot> = {
   opencode: 'opencode',
 };
 
+/** One hive node per session: working agents light up filled in their kind
+ *  colour, blocked ones in warn; quiet sessions stay hollow and muted.
+ *  Ordered like the rows (sortSessions), so node N is row N. */
+export interface AgentHiveCell {
+  kind: AgentKind;
+  state: AgentState;
+  glyph: string;
+  slot: ColorSlot;
+}
+
+export function sessionHive(sessions: Map<string, AgentSession>): AgentHiveCell[] {
+  return sortSessions(sessions).map((s) => {
+    const lit = s.state === 'working' || s.state === 'blocked';
+    return {
+      kind: s.kind,
+      state: s.state,
+      glyph: lit ? '⬢' : '⬡',
+      slot: s.state === 'working' ? KIND_SLOT[s.kind] : s.state === 'blocked' ? 'warn' : 'muted',
+    };
+  });
+}
+
 /** Compact token count: 1234 → 1.2k, 2_500_000 → 2.5M */
 export function fmtTokens(n: number): string {
   if (!Number.isFinite(n) || n < 0) n = 0;
@@ -277,6 +299,30 @@ export function fmtCost(usd: number): string {
 
 /** Short session id for the row (first 8 chars). */
 export const shortId = (id: string): string => id.slice(0, 8);
+
+/** Compact model name for the row: strip provider prefix, the claude- brand
+ *  and snapshot dates, compact versions. claude-sonnet-4-5-20250929 →
+ *  sonnet-4.5, claude-3-5-haiku-20241022 → haiku-3.5,
+ *  anthropic/claude-opus-4-5 → opus-4.5. Non-claude names keep their shape
+ *  (gpt-5.1-codex stays gpt-5.1-codex). */
+export function shortModel(model: string): string {
+  let m = model.trim();
+  if (!m) return m;
+  // provider prefix (opencode-style ids): anthropic/claude-… → claude-…
+  const slash = m.lastIndexOf('/');
+  if (slash >= 0) m = m.slice(slash + 1);
+  // snapshot suffixes: -20251101, @20250929, -2025-11-01, -latest
+  m = m
+    .replace(/[-@]20\d{6}$/, '')
+    .replace(/-20\d{2}-\d{2}-\d{2}$/, '')
+    .replace(/-latest$/, '');
+  m = m.replace(/^claude[-_]/, '');
+  // older naming puts the version first: 3-5-haiku → haiku-3-5
+  const pre = m.match(/^(\d+(?:-\d+)*)-(opus|sonnet|haiku)(.*)$/);
+  if (pre) m = `${pre[2]}-${pre[1]}${pre[3]}`;
+  // numeric version parts join with dots: sonnet-4-5 → sonnet-4.5
+  return m.replace(/(\d)-(?=\d)/g, '$1.');
+}
 
 /** Empty-state text. When the shell already exports the telemetry vars
  *  (e.g. from ~/.zshrc), just say no agent is configured yet; otherwise
