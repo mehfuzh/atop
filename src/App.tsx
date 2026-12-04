@@ -118,7 +118,7 @@ export function Dashboard({
     <Box flexDirection="column" width={columns} height={rows}>
       <Box height={1} justifyContent="space-between" paddingX={1}>
           <Text bold color={resolveColor(theme, 'brand')}>
-            {`atop v${VERSION}`}
+            {`hivemon v${VERSION}`}
           </Text>
       <Text wrap="truncate-end">
         <Text color={resolveColor(theme, 'ok')}>⬢ {healthy}</Text>
@@ -168,7 +168,7 @@ export function Dashboard({
 }
 
 export interface AppProps {
-  /** display mode chosen on the command line / from ATOP_THEME */
+  /** display mode chosen on the command line / from HIVEMON_THEME */
   mode?: ThemeName;
   /** detected terminal background; auto mode adapts its slots to it */
   background?: Background;
@@ -271,10 +271,10 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
   });
 
   if (columns < 80 || rows < 24) {
-    return <Text color={resolveColor(theme, 'crit')}>atop needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
+    return <Text color={resolveColor(theme, 'crit')}>hivemon needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
   }
   if (!sample || !meta) {
-    return <Text color={resolveColor(theme, 'rx')}>atop: collecting stats…</Text>;
+    return <Text color={resolveColor(theme, 'rx')}>hivemon: collecting stats…</Text>;
   }
 
   const filteredProcs = filterProcs(sample.procs, procFilter);

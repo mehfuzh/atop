@@ -57,11 +57,13 @@ async function main() {
       id: 'f3a9c2d1-84be', kind: 'claude', model: 'claude-sonnet-4-5-20250929',
       state: 'working', tokens: 482_300, cost: 1.84, cwd: process.cwd(),
       startedAt: now - 42 * 60_000, lastActivityAt: now - 2_000, lastEvent: 'tool_result',
+      commits: 2, prs: 1,
     },
     {
       id: '9d07e5b2-1c4a', kind: 'docent', model: 'claude-opus-4-5',
       state: 'idle', tokens: 96_100, cost: 0.62, cwd: process.cwd(),
       startedAt: now - 65 * 60_000, lastActivityAt: now - 90_000, lastEvent: 'api_request',
+      commits: 0, prs: 0,
     },
   ];
 
@@ -81,7 +83,7 @@ async function main() {
 
   if (!frame) throw new Error('no frame captured');
   mkdirSync('docs', { recursive: true });
-  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'atop', surface: sepia ? 'sepia' : 'dark' }));
+  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: sepia ? 'sepia' : 'dark' }));
   process.stderr.write(`wrote ${OUT}\n`);
 }
 

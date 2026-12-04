@@ -4,7 +4,7 @@ import { parseLogs, parseMetrics } from '../src/lib/otlp.js';
 import {
   DONE_AFTER_MS, IDLE_AFTER_MS, PRUNE_AFTER_MS,
   KIND_SLOT,
-  applyEvents, applyMetrics, fmtCost, fmtTokens, sessionHive, shortModel, sortSessions, telemetryHint, tickStates,
+  agentsRollup, applyEvents, applyMetrics, fmtCost, fmtTokens, sessionHive, shortModel, sortSessions, telemetryHint, tickStates,
   type AgentSession,
 } from '../src/lib/agents.js';
 import { COLOR_THEME, LIGHT_COLOR_THEME, MONO_THEME, slotColor } from '../src/lib/theme.js';
@@ -194,6 +194,53 @@ test('sessionHive: working agents light up in their kind colour, blocked warns, 
   assert.equal(cells[2].slot, 'muted');
   assert.equal(cells[3].glyph, '⬡');
   assert.deepEqual(sessionHive(new Map()), []);
+});
+
+const countBody = (name: string, session: string, value: number, temporality = 1) => ({
+  resourceMetrics: [{
+    scopeMetrics: [{
+      metrics: [{
+        name,
+        sum: {
+          aggregationTemporality: temporality, isMonotonic: true,
+          dataPoints: [{ asInt: String(value), attributes: [{ key: 'session.id', value: { stringValue: session } }] }],
+        },
+      }],
+    }],
+  }],
+});
+
+test('commit and PR counters accumulate; cumulative sums become deltas', () => {
+  const sessions = new Map<string, AgentSession>();
+  const seen = new Map<string, number>();
+  applyMetrics(sessions, parseMetrics(countBody('claude_code.commit.count', 's1', 1)), seen, 1000);
+  applyMetrics(sessions, parseMetrics(countBody('claude_code.commit.count', 's1', 2)), seen, 2000);
+  applyMetrics(sessions, parseMetrics(countBody('claude_code.pull_request.count', 's1', 5, 2)), seen, 3000);
+  applyMetrics(sessions, parseMetrics(countBody('claude_code.pull_request.count', 's1', 7, 2)), seen, 4000);
+  const s = sessions.get('s1')!;
+  assert.equal(s.commits, 3); // delta points: 1 + 2
+  assert.equal(s.prs, 7); // cumulative: 5 baseline + (7-5)
+  // sessions without those metrics default to zero
+  applyMetrics(sessions, parseMetrics(metricBody([point('s2', 10)])), seen, 5000);
+  assert.equal(sessions.get('s2')!.commits, 0);
+  assert.equal(sessions.get('s2')!.prs, 0);
+});
+
+test('agentsRollup: fleet counts, cost only when non-zero, commits/PRs', () => {
+  const sessions = new Map<string, AgentSession>();
+  const seen = new Map<string, number>();
+  applyMetrics(sessions, parseMetrics(metricBody([point('s1', 10)])), seen, 1000);
+  applyMetrics(sessions, parseMetrics(metricBody([point('s2', 10)])), seen, 1000);
+  const a = sessions.get('s1')!;
+  const b = sessions.get('s2')!;
+  a.state = 'working'; a.commits = 2; a.prs = 1;
+  b.state = 'blocked';
+  // cost is 0 on both: omitted entirely, no "$0.00" padding
+  assert.equal(agentsRollup([a, b]), '2 sessions · 1 blocked · 2 commits · 1 PR');
+  a.cost = 1.5; b.cost = 0.37;
+  assert.equal(agentsRollup([a, b]), '2 sessions · 1 blocked · $1.87 · 2 commits · 1 PR');
+  assert.equal(agentsRollup([b]), '1 session · 1 blocked · $0.37');
+  assert.equal(agentsRollup([]), '');
 });
 
 test('telemetryHint: configured shell shows "no agent configured", otherwise the env snippet', () => {

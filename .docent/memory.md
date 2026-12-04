@@ -1,0 +1,4 @@
+- Use the mehfuzh GitHub account for gh auth (gh auth switch -h github.com -u mehfuzh); repo is github.com/mehfuzh/atop (renamed from qtop)
+- Repo is github.com/mehfuzh/hivemon (renamed from atop, previously qtop); binary, npm package and brew formula are all named hivemon
+- Env vars are HIVEMON_* with ATOP_* and QTOP_* fallbacks; one binary name on every platform, no aliasing
+- Use the mehfuzh GitHub account for gh auth (gh auth switch -h github.com -u mehfuzh)

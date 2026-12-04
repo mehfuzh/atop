@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# atop installer: fetch a release tarball from GitHub, build, and link `atop`.
-#   curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | bash
-# Override the release with ATOP_VERSION=v0.2.0 (QTOP_VERSION still works).
-# Pre-answer the agent-telemetry prompt with ATOP_TELEMETRY=yes|no.
+# hivemon installer: fetch a release tarball from GitHub, build, and link `hivemon`.
+#   curl -fsSL https://raw.githubusercontent.com/mehfuzh/hivemon/main/install.sh | bash
+# Override the release with HIVEMON_VERSION=v0.2.0 (ATOP_VERSION/QTOP_VERSION still work).
+# Pre-answer the agent-telemetry prompt with HIVEMON_TELEMETRY=yes|no.
 set -euo pipefail
 
-REPO="mehfuzh/atop"
-VERSION="${ATOP_VERSION:-${QTOP_VERSION:-v0.2.0}}"
+REPO="mehfuzh/hivemon"
+VERSION="${HIVEMON_VERSION:-${ATOP_VERSION:-${QTOP_VERSION:-v0.2.0}}}"
 
-die() { echo "atop install: $*" >&2; exit 1; }
+die() { echo "hivemon install: $*" >&2; exit 1; }
 
 banner() {
   local y='' c='' d='' r=''
@@ -20,24 +20,22 @@ banner() {
   fi
   printf '%s' "$y"
   cat <<'ASCII'
-    .--.
-   / _.-'
-   \  '-.
-    '--'
+     ⬡ ⬢ ⬡
+    ⬢ ⬡ ⬢ ⬡
+     ⬡ ⬢ ⬡
 ASCII
   printf '%s' "$r"
-  printf '  %s·  ·  ·  ·  ·%s  INSERT CPU TO CONTINUE\n' "$d" "$r"
+  printf '  %s·  ·  ·  ·  ·%s  MIND THE HIVE\n' "$d" "$r"
   printf '%s' "$c"
   cat <<'ASCII'
-         _
-    __ _| |_ ___  _ __
-   / _` | __/ _ \| '_ \
-  | (_| | || (_) | |_) |
-   \__,_|\__\___/| .__/
-                 |_|
+   _     _
+  | |__ (_)_   _____ _ __ ___   ___  _ __
+  | '_ \| \ \ / / _ \ '_ ` _ \ / _ \| '_ \
+  | | | | |\ V /  __/ | | | | | (_) | | | |
+  |_| |_|_| \_/ \___|_| |_| |_|\___/|_| |_|
 ASCII
   printf '%s' "$r"
-  printf '  an agentic process monitor · waka waka\n\n'
+  printf '  an agentic process monitor · buzz buzz\n\n'
 }
 
 banner
@@ -54,11 +52,11 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
 url="https://codeload.github.com/$REPO/tar.gz/refs/tags/$VERSION"
-echo "Downloading atop ${VERSION}…"
-curl -fsSL "$url" -o "$tmp/atop.tar.gz" || die "download failed: $url (does the tag exist?)"
-tar -xzf "$tmp/atop.tar.gz" -C "$tmp"
+echo "Downloading hivemon ${VERSION}…"
+curl -fsSL "$url" -o "$tmp/hivemon.tar.gz" || die "download failed: $url (does the tag exist?)"
+tar -xzf "$tmp/hivemon.tar.gz" -C "$tmp"
 
-src="$tmp/atop-${VERSION#v}"
+src="$tmp/hivemon-${VERSION#v}"
 [ -d "$src" ] || die "unexpected archive layout"
 cd "$src"
 
@@ -68,21 +66,21 @@ echo "Building…"
 npm run build
 chmod +x dist/index.js
 
-echo "Linking atop globally…"
+echo "Linking hivemon globally…"
 if ! npm link 2>/dev/null; then
   die "npm link failed (permissions?). Try: sudo bash install.sh, or run 'npm start' inside $src"
 fi
 
-echo "✔ Installed atop ${VERSION} — run 'atop' in a terminal at least 80×24."
+echo "✔ Installed hivemon ${VERSION} — run 'hivemon' in a terminal at least 80×24."
 
 # --- Agents tile: opt-in Claude Code telemetry -------------------------------
-# atop's Agents tile shows live Claude Code sessions when the shell exports
-# OTLP pointed at atop's loopback receiver. Ask once; append to the shell rc.
+# hivemon's Agents tile shows live Claude Code sessions when the shell exports
+# OTLP pointed at hivemon's loopback receiver. Ask once; append to the shell rc.
 
 telemetry_block() {
   cat <<'BLOCK'
 
-# atop agents tile — Claude Code OTLP telemetry → atop receiver
+# hivemon agents tile — Claude Code OTLP telemetry → hivemon receiver
 export CLAUDE_CODE_ENABLE_TELEMETRY=1
 export OTEL_METRICS_EXPORTER=otlp OTEL_LOGS_EXPORTER=otlp
 export OTEL_EXPORTER_OTLP_PROTOCOL=http/json
@@ -104,12 +102,12 @@ setup_telemetry() {
     return 0
   fi
 
-  local answer="${ATOP_TELEMETRY:-${QTOP_TELEMETRY:-}}"
+  local answer="${HIVEMON_TELEMETRY:-${ATOP_TELEMETRY:-${QTOP_TELEMETRY:-}}}"
   if [ -z "$answer" ]; then
     echo
-    echo "atop's Agents tile shows live Claude Code sessions (status, tokens, cost)."
+    echo "hivemon's Agents tile shows live Claude Code sessions (status, tokens, cost)."
     echo "Enable Claude Code telemetry? Adds OTLP exports to your shell rc so"
-    echo "'claude' reports to atop's local receiver (127.0.0.1:4318, loopback only)."
+    echo "'claude' reports to hivemon's local receiver (127.0.0.1:4318, loopback only)."
     if [ -r /dev/tty ]; then
       printf 'Enable agent telemetry? [y/N] '
       read -r answer </dev/tty || answer=''

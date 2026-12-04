@@ -1,17 +1,17 @@
 {
-  "name": "atop-tui",
+  "name": "hivemon",
   "version": "0.2.0",
-  "description": "atop — an agentic process monitor: btop-like tiled system monitor TUI with live AI-agent sessions",
+  "description": "hivemon — an agentic process monitor: btop-like tiled system monitor TUI with live AI-agent sessions",
   "type": "module",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/mehfuzh/atop.git" },
-  "homepage": "https://github.com/mehfuzh/atop#readme",
-  "bugs": "https://github.com/mehfuzh/atop/issues",
+  "repository": { "type": "git", "url": "git+https://github.com/mehfuzh/hivemon.git" },
+  "homepage": "https://github.com/mehfuzh/hivemon#readme",
+  "bugs": "https://github.com/mehfuzh/hivemon/issues",
   "keywords": ["tui", "system-monitor", "btop", "top", "ink", "claude", "agents", "opentelemetry"],
   "engines": { "node": ">=18" },
   "files": ["dist", "README.md", "LICENSE"],
   "bin": {
-    "atop": "dist/index.js"
+    "hivemon": "dist/index.js"
   },
   "scripts": {
     "dev": "tsx src/index.tsx",

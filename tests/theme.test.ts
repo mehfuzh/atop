@@ -24,7 +24,7 @@ test('nextTheme cycles auto → color and wraps', () => {
   assert.equal(nextTheme('color'), 'auto');
 });
 
-test('parseTheme reads --theme=, --theme, -t and ATOP_THEME', () => {
+test('parseTheme reads --theme=, --theme, -t and HIVEMON_THEME', () => {
   assert.equal(parseTheme(['--theme=color']), COLOR_THEME);
   assert.equal(parseTheme(['--theme', 'auto']), MONO_THEME);
   assert.equal(parseTheme(['-t', 'color']), COLOR_THEME);

@@ -1,11 +1,11 @@
-# Contributing to atop
+# Contributing to hivemon
 
-Thanks for your interest in improving atop! This guide covers how to set up,
+Thanks for your interest in improving hivemon! This guide covers how to set up,
 make changes, and get them merged.
 
 ## License
 
-atop is released under the [MIT License](LICENSE). By contributing, you agree
+hivemon is released under the [MIT License](LICENSE). By contributing, you agree
 that your contributions will be licensed under the same terms. All runtime
 dependencies (Ink, React, systeminformation) are MIT-licensed as well — please
 keep new dependencies compatible with MIT.
@@ -16,8 +16,8 @@ Requirements: Node.js 18+ and npm (the same floor the `install.sh` installer
 enforces).
 
 ```sh
-git clone git@github.com:mehfuzh/atop.git
-cd atop
+git clone git@github.com:mehfuzh/hivemon.git
+cd hivemon
 npm install
 npm run dev        # run the TUI from source (needs a real terminal ≥ 80×24)
 ```
@@ -66,7 +66,7 @@ npm run dev        # run the TUI from source (needs a real terminal ≥ 80×24)
 
 ## Reporting bugs
 
-Open an issue at https://github.com/mehfuzh/atop/issues with:
+Open an issue at https://github.com/mehfuzh/hivemon/issues with:
 - OS and version, Node version (`node --version`), terminal emulator and size
 - Steps to reproduce, expected vs. actual behaviour
 - Which tile(s) are affected, and whether `npm test` passes on your machine
@@ -74,7 +74,7 @@ Open an issue at https://github.com/mehfuzh/atop/issues with:
 ## Releases (maintainers)
 
 Per the README and `install.sh`: bump `version` in `package.json`, update the
-`ATOP_VERSION` default in `install.sh`, then tag and publish:
+`HIVEMON_VERSION` default in `install.sh`, then tag and publish:
 
 ```sh
 git tag -a vX.Y.Z -m "…" && git push origin vX.Y.Z

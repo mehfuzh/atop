@@ -36,7 +36,7 @@ export function useAgents(paused = false): AgentsData {
   useEffect(() => {
     let server: Awaited<ReturnType<typeof startOtlpServer>> | null = null;
     let stopped = false;
-    const wanted = Number(process.env.ATOP_OTLP_PORT ?? process.env.QTOP_OTLP_PORT) || DEFAULT_OTLP_PORT;
+    const wanted = Number(process.env.HIVEMON_OTLP_PORT ?? process.env.ATOP_OTLP_PORT ?? process.env.QTOP_OTLP_PORT) || DEFAULT_OTLP_PORT;
 
     void startOtlpServer(
       {

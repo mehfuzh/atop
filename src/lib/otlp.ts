@@ -1,7 +1,7 @@
 /**
  * Minimal OTLP/JSON decoding — just enough of the OTLP HTTP+JSON schema
  * (opentelemetry-proto) to read Claude Code's metrics and events.
- * Claude Code supports `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`, so atop
+ * Claude Code supports `OTEL_EXPORTER_OTLP_PROTOCOL=http/json`, so hivemon
  * needs no protobuf dependency and no external collector.
  */
 
@@ -39,7 +39,7 @@ export interface MetricPoint {
   name: string;
   value: number;
   attrs: Record<string, string>;
-  /** true when the exporter reports cumulative sums (atop expects delta) */
+  /** true when the exporter reports cumulative sums (hivemon expects delta) */
   cumulative: boolean;
 }
 

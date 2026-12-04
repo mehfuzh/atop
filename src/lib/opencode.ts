@@ -12,11 +12,11 @@ import type { AgentSession, AgentState } from './agents.js';
 
 export const DEFAULT_OPENCODE_PORT = 4096;
 
-/** Port of an opencode process's server: ATOP_OPENCODE_PORT wins, then
+/** Port of an opencode process's server: HIVEMON_OPENCODE_PORT wins, then
  *  its --port flag (in command or params), then the default 4096.
- *  (QTOP_OPENCODE_PORT, the pre-rename name, still works.) */
+ *  (The pre-rename ATOP_OPENCODE_PORT and QTOP_OPENCODE_PORT still work.) */
 export function opencodePort(args: string, env: NodeJS.ProcessEnv = process.env): number {
-  const override = Number(env.ATOP_OPENCODE_PORT ?? env.QTOP_OPENCODE_PORT);
+  const override = Number(env.HIVEMON_OPENCODE_PORT ?? env.ATOP_OPENCODE_PORT ?? env.QTOP_OPENCODE_PORT);
   if (Number.isFinite(override) && override > 0) return override;
   const m = /--port[= ](\d+)/.exec(args);
   const flag = m ? Number(m[1]) : 0;

@@ -1,6 +1,6 @@
 /**
  * Loopback-only OTLP/HTTP+JSON receiver. Claude Code (and any other agent
- * that exports OTLP over http/json) pushes metrics and events here; atop
+ * that exports OTLP over http/json) pushes metrics and events here; hivemon
  * folds them into the Agents tile. No external collector needed.
  */
 import http from 'node:http';
@@ -28,7 +28,7 @@ export function startOtlpServer(handlers: OtlpHandlers, port = DEFAULT_OTLP_PORT
     if (!type.includes('json')) {
       // protobuf/grpc exporters land here too — tell them what we accept
       res.writeHead(415, { 'content-type': 'application/json' });
-      res.end(JSON.stringify({ error: 'atop accepts OTLP http/json only: set OTEL_EXPORTER_OTLP_PROTOCOL=http/json' }));
+      res.end(JSON.stringify({ error: 'hivemon accepts OTLP http/json only: set OTEL_EXPORTER_OTLP_PROTOCOL=http/json' }));
       return;
     }
     let size = 0;

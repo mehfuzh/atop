@@ -30,6 +30,10 @@ export interface AgentSession {
   lastActivityAt: number;
   /** last event name, for the row's activity hint */
   lastEvent: string | null;
+  /** commits created this session (claude_code.commit.count telemetry) */
+  commits: number;
+  /** pull requests created this session (claude_code.pull_request.count) */
+  prs: number;
 }
 
 /** no signal for this long → idle (events export every ~5s by default) */
@@ -74,6 +78,12 @@ export function applyMetrics(
         break;
       case 'claude_code.token.usage':
         s.tokens += delta;
+        break;
+      case 'claude_code.commit.count':
+        s.commits += delta;
+        break;
+      case 'claude_code.pull_request.count':
+        s.prs += delta;
         break;
     }
     if (p.attrs['model']) s.model = p.attrs['model'];
@@ -127,6 +137,8 @@ function ensure(
       startedAt: nowMs,
       lastActivityAt: nowMs,
       lastEvent: null,
+      commits: 0,
+      prs: 0,
     };
     sessions.set(id, s);
   }
@@ -222,6 +234,8 @@ export function discoverAgents(
         startedAt: nowMs,
         lastActivityAt: nowMs,
         lastEvent: null,
+        commits: 0,
+        prs: 0,
       });
     }
   }
@@ -323,6 +337,25 @@ export function shortModel(model: string): string {
   if (pre) m = `${pre[2]}-${pre[1]}${pre[3]}`;
   // numeric version parts join with dots: sonnet-4-5 → sonnet-4.5
   return m.replace(/(\d)-(?=\d)/g, '$1.');
+}
+
+/** One-line fleet rollup for the Agents tile title: session count, how
+ *  many need you, total cost and commits/PRs created. Cost is omitted
+ *  while the total rounds to $0.00 — most sessions (subscription plans,
+ *  unpriced models) report no cost, and a "$0.00" would just pad the title.
+ *  Empty string when there are no sessions. */
+export function agentsRollup(sessions: AgentSession[]): string {
+  if (sessions.length === 0) return '';
+  const parts = [`${sessions.length} session${sessions.length === 1 ? '' : 's'}`];
+  const blocked = sessions.filter((s) => s.state === 'blocked').length;
+  if (blocked > 0) parts.push(`${blocked} blocked`);
+  const cost = sessions.reduce((a, s) => a + s.cost, 0);
+  if (cost >= 0.005) parts.push(fmtCost(cost));
+  const commits = sessions.reduce((a, s) => a + s.commits, 0);
+  const prs = sessions.reduce((a, s) => a + s.prs, 0);
+  if (commits > 0) parts.push(`${commits} commit${commits === 1 ? '' : 's'}`);
+  if (prs > 0) parts.push(`${prs} PR${prs === 1 ? '' : 's'}`);
+  return parts.join(' · ');
 }
 
 /** Empty-state text. When the shell already exports the telemetry vars

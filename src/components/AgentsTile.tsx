@@ -2,7 +2,7 @@ import React from 'react';
 import { Text } from 'ink';
 import { Tile } from './Tile.js';
 import {
-  KIND_SLOT, STATE_GLYPH, STATE_SLOT, fmtTokens, shortId, shortModel, telemetryHint,
+  KIND_SLOT, STATE_GLYPH, STATE_SLOT, agentsRollup, fmtTokens, shortId, shortModel, telemetryHint,
   type AgentSession,
 } from '../lib/agents.js';
 import { COLOR_THEME, resolveColor, type Theme } from '../lib/theme.js';
@@ -24,11 +24,10 @@ interface Props {
 /** One row per agent session: status first (Herdr's lesson), tokens second. */
 export function AgentsTile({ width, height, sessions, port, error = null, selected, num, theme = COLOR_THEME }: Props) {
   const inner = width - 4;
-  const working = sessions.filter((s) => s.state === 'working').length;
-  const blocked = sessions.filter((s) => s.state === 'blocked').length;
-  const title = 'Agents' + (sessions.length
-    ? ` · ${sessions.length} session${sessions.length === 1 ? '' : 's'}${blocked ? ` · ${blocked} blocked` : working ? ` · ${working} working` : ''}`
-    : '');
+  // fleet rollup in the title: sessions, blocked, cost (only when non-zero),
+  // commits/PRs from telemetry
+  const summary = agentsRollup(sessions);
+  const title = summary ? `Agents · ${summary}` : 'Agents';
 
   // empty state: "no agent configured" once the shell has the env vars,
   // otherwise show how to turn telemetry on — never a blank tile

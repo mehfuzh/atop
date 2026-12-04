@@ -1,33 +1,32 @@
-# atop
+# hivemon
 
-**atop — an agentic process monitor.** A btop-like tiled system monitor for
+**hivemon — an agentic process monitor.** A btop-like tiled system monitor for
 your terminal that watches your machine *and* your AI agents in one view:
 CPU, GPU, memory, network, disk and processes as interlocking hexagon
 hives — plus a live **Agents** tile for every `claude`, `opencode` and
 `docent` session on the box. Built with TypeScript, Ink, and
 systeminformation.
 
-atop (**a**gent **top**) was previously called qtop; it's one tool, one
-command: `atop`. Two naming caveats: on Linux, `atop` also names the
-distro's Advanced TOP monitor — don't run both from the same PATH. And
-because the `atop` name on npm belongs to an unrelated package, the npm
-package is published as **`atop-tui`** (the installed command is still
-`atop`).
+hivemon (**hive** + **mon**itor) was previously called atop, and qtop
+before that; it's one tool, one command: `hivemon`. The name is unclaimed
+on npm, GitHub and Homebrew, so the package, repo, formula and binary all
+share it — no `-tui` suffix, no aliases, and no clash with the distro's
+Advanced TOP (`atop`) on Linux.
 
-![atop screenshot](docs/screenshot.png)
+![hivemon screenshot](docs/screenshot.png)
 
 The capture above is a fresh start: no agent has exported telemetry yet,
 so the Agents tile (top-left, slot `1`) prints the exact `export` lines to
 paste into the shell you run `claude` from. That snippet *is* the setup —
-atop listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
+hivemon listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
 session exports, the snippet is replaced by one row per session: status
 glyph, agent, session id, model, state and tokens. No exports? No
-problem — atop still discovers running agents from
+problem — hivemon still discovers running agents from
 the process table and reads Claude's transcripts and opencode's local
 server directly, so state and tokens fill in with zero configuration.
 
 ## Hive style
-atop's style is a **hive**: every monitored unit is a hexagon **node**, packed
+hivemon's style is a **hive**: every monitored unit is a hexagon **node**, packed
 into interlocking offset rows and coloured by health — green `⬢` <60%,
 amber `⬢` <85%, red `⬢` ≥85%, grey `⬡` idle/unknown. The header rolls the whole
 cluster up: `⬢ healthy ⬢ warning ⬢ critical`. The hive style applies in both
@@ -49,6 +48,10 @@ display modes (auto, color).
   process discovery, native transcript/server reads, or their
   OpenTelemetry export: one row per session with a status glyph
   (`⬢` working, `⬡` idle, `✓` done, `!` blocked/needs you), model and tokens.
+  The tile title rolls up the fleet — sessions, how many are blocked, total
+  cost and commits/PRs created (`Agents · 2 sessions · 1 blocked · $2.46 ·
+  2 commits · 1 PR`). Cost shows only when non-zero; commits/PRs come from
+  Claude Code telemetry (`claude_code.commit.count` / `pull_request.count`).
   Model names are compacted to fit (`claude-sonnet-4-5-20250929` →
   `sonnet-4.5`); only genuinely long names get an ellipsis.
    Each known tool gets its own colour in color mode — claude magenta,
@@ -56,16 +59,16 @@ display modes (auto, color).
    The rows themselves are the hive: each session's leading hexagon is
    filled while it's working (`⬢`), amber when blocked, hollow grey
    (`⬡`) when quiet.
-  atop runs its own loopback OTLP/JSON receiver (port 4318, override
-  with `ATOP_OTLP_PORT`) — no external collector needed. atop also scans
+  hivemon runs its own loopback OTLP/JSON receiver (port 4318, override
+  with `HIVEMON_OTLP_PORT`) — no external collector needed. hivemon also scans
   local processes every few seconds, so every running `claude` (and
   `docent`/`opencode`) shows up as an idle row even without telemetry;
   tokens fill in once it exports. Helper processes (Claude's browser
   bridge, docent's daemon/workers) are ignored, and a session that exports
   telemetry is shown once, not twice.
-  opencode rows go further: atop polls opencode's own local server
+  opencode rows go further: hivemon polls opencode's own local server
   (`GET /session/status`, port from its `--port` flag or 4096; override with
-  `ATOP_OPENCODE_PORT`) so they show ⬢ working / ! blocked in real time —
+  `HIVEMON_OPENCODE_PORT`) so they show ⬢ working / ! blocked in real time —
   no telemetry needed. Auth-gated servers fall back to idle-only rows.
   claude rows likewise read Claude Code's own session transcripts
   (`~/.claude/projects/…/*.jsonl`, matched by the process's working
@@ -96,48 +99,46 @@ mid-left.
 
 ## Install with Homebrew (macOS / Linux)
 ```sh
-brew install mehfuzh/tap/atop
+brew install mehfuzh/tap/hivemon
 ```
 Builds from the tagged release with Homebrew's own Node — nothing else
-needed. Installs `atop` on your PATH. Upgrade with `brew upgrade atop`,
-remove with `brew uninstall atop`, sanity-check with
-`brew test mehfuzh/tap/atop`.
-The formula lives in [`Formula/atop.rb`](Formula/atop.rb) and is published
+needed. Installs `hivemon` on your PATH. Upgrade with `brew upgrade hivemon`,
+remove with `brew uninstall hivemon`, sanity-check with
+`brew test mehfuzh/tap/hivemon`.
+Homebrew never edits your shell rc: after install it prints the optional
+telemetry `export` snippet as caveats (also on `brew info hivemon`) — paste
+it into `~/.zshrc` yourself if you want cost and commits/PRs in the Agents
+tile. Everything else works with zero configuration.
+The formula lives in [`Formula/hivemon.rb`](Formula/hivemon.rb) and is published
 through the [mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap)
-tap. On Linux, mind the clash with the distro's `atop` (Advanced TOP):
-the formula declares `conflicts_with "atop"` so Homebrew won't link both
-at once, and the distro's `/usr/bin/atop` may still shadow this one
-depending on PATH order. To keep both, alias this build to another name:
-```sh
-echo 'alias agenttop="$(brew --prefix atop)/bin/atop"' >> ~/.zshrc
-```
+tap. The `hivemon` name is unique — it doesn't clash with the distro's
+Advanced TOP (`atop`) or anything else, on any platform.
 
 ## Install with npm
 Requires Node.js 18+:
 ```sh
-npm install -g atop-tui
+npm install -g hivemon
 ```
-Installs the `atop` command. (The `atop` name on the npm registry belongs
-to an unrelated package, so the package is published as `atop-tui`.)
+Installs the `hivemon` command — the package and the binary share the name.
 
 ## Install with curl (from the GitHub release)
 Requires Node.js 18+ and npm. Downloads the release source, builds it, and
-links the `atop` command globally:
+links the `hivemon` command globally:
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/hivemon/main/install.sh | bash
 ```
-Pick a specific release with `ATOP_VERSION` (defaults to `v0.2.0`):
+Pick a specific release with `HIVEMON_VERSION` (defaults to `v0.2.0`):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | ATOP_VERSION=v0.2.0 bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/hivemon/main/install.sh | HIVEMON_VERSION=v0.2.0 bash
 ```
 The installer also asks whether to enable **agent telemetry** for the Agents
 tile — answering `y` appends the Claude Code OTLP exports to your `~/.zshrc`
 (or `~/.bashrc`), only if they aren't there already. Pre-answer it with
-`ATOP_TELEMETRY=yes` (or `no` to skip the prompt):
+`HIVEMON_TELEMETRY=yes` (or `no` to skip the prompt):
 ```sh
-curl -fsSL https://raw.githubusercontent.com/mehfuzh/atop/main/install.sh | ATOP_TELEMETRY=yes bash
+curl -fsSL https://raw.githubusercontent.com/mehfuzh/hivemon/main/install.sh | HIVEMON_TELEMETRY=yes bash
 ```
-Then run `atop` from any terminal (at least 80×24). To uninstall: `npm unlink -g atop-tui`.
+Then run `hivemon` from any terminal (at least 80×24). To uninstall: `npm unlink -g hivemon`.
 
 ## Run from source
 ```sh
@@ -151,7 +152,7 @@ black/white/gray matched to your terminal's background) and `color` (fixed
 btop-like colours with green/amber/red node health). Both draw bars with
 block/hex glyphs.
 
-In **auto** mode atop asks your terminal for its background colour (OSC 11),
+In **auto** mode hivemon asks your terminal for its background colour (OSC 11),
 falling back to `COLORFGBG` and then the macOS light/dark appearance, and
 draws **monochrome** — only black, white and gray slots, no hues. Dark text
 on a light terminal, light text on a dark one; node health is encoded by
@@ -161,9 +162,9 @@ white, dark, solarized, …) shows through and every text slot stays readable
 on it. Pick a mode explicitly at launch to
 override:
 ```sh
-atop --theme=color     # or: atop --theme color / atop -t color
-ATOP_THEME=color atop
-atop --theme=auto      # same as the default
+hivemon --theme=color     # or: hivemon --theme color / hivemon -t color
+HIVEMON_THEME=color hivemon
+hivemon --theme=auto      # same as the default
 ```
 Press `t` at runtime to switch modes (auto ↔ color), or `a` to re-detect the
 terminal's background and re-sync the monochrome palette to it (switches
@@ -171,12 +172,13 @@ back to auto).
 
 All colours are **terminal colour slots**: themes only name the terminal's 16
 ANSI colours (`green`, `cyan`, `magenta`, `gray`, …) — never hex or RGB values —
-so your terminal's palette decides how atop looks. The drawing code asks for a
+so your terminal's palette decides how hivemon looks. The drawing code asks for a
 semantic slot (`ok`, `warn`, `crit`, `rx`, `tx`, `brand`, or a tile name) and
 `src/lib/theme.ts` maps it to a colour.
 
-(The pre-rename `QTOP_THEME`, `QTOP_OTLP_PORT` and `QTOP_OPENCODE_PORT`
-environment variables still work as fallbacks.)
+(The pre-rename `ATOP_*` and `QTOP_*` environment variables —
+`ATOP_THEME`/`QTOP_THEME`, `ATOP_OTLP_PORT`/`QTOP_OTLP_PORT` and
+`ATOP_OPENCODE_PORT`/`QTOP_OPENCODE_PORT` — still work as fallbacks.)
 
 ## Keys
 - `q` / `Esc` / `Ctrl+C` — quit
@@ -204,18 +206,18 @@ npm run build
 npm start
 ```
 
-## Launch as `atop`
-Install the `bin` entry globally so you can type `atop` in any terminal:
+## Launch as `hivemon`
+Install the `bin` entry globally so you can type `hivemon` in any terminal:
 ```sh
 npm run build
 chmod +x dist/index.js
 npm link
 ```
-Then run `atop` from anywhere (needs a real terminal at least 80×24). The
+Then run `hivemon` from anywhere (needs a real terminal at least 80×24). The
 link points at this folder's `dist/`, so after changing the source just
 re-run `npm run build` — no relink needed. To remove the global command:
 ```sh
-npm unlink -g atop-tui
+npm unlink -g hivemon
 ```
 
 ## Test
@@ -256,8 +258,8 @@ rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg
 ```
 
 ## Release
-Tagged releases live at https://github.com/mehfuzh/atop/releases.
-To cut a new one: bump `version` in `package.json`, update `ATOP_VERSION`'s
+Tagged releases live at https://github.com/mehfuzh/hivemon/releases.
+To cut a new one: bump `version` in `package.json`, update `HIVEMON_VERSION`'s
 default in `install.sh`, commit, then push the tag:
 
 ```sh
@@ -265,23 +267,23 @@ git tag -a vX.Y.Z -m "vX.Y.Z" && git push origin vX.Y.Z
 ```
 
 CI takes it from there (`.github/workflows/homebrew.yml`, macOS runner):
-it checks the tag matches `package.json`, bumps `Formula/atop.rb`'s `url`
+it checks the tag matches `package.json`, bumps `Formula/hivemon.rb`'s `url`
 and `sha256` to the tag tarball, **builds the formula with Homebrew**
 (`brew install --build-from-source` + `brew test`, all runtime deps
 bundled), commits the bumped formula back to `main`, and creates the
 GitHub release. It also pushes the formula to
 [mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap) so
-`brew upgrade atop` picks it up — that step needs the repo secret
+`brew upgrade hivemon` picks it up — that step needs the repo secret
 `HOMEBREW_TAP_TOKEN` (a fine-grained PAT with Contents read/write on the
 tap repo); without it the workflow warns and skips the tap push. The old
-`qtop` formula and clashing `Aliases/atop` are removed from the tap on
-publish. Ordinary pushes and PRs run typecheck + tests + build on macOS
+`atop`/`qtop` formulas and the `Aliases/atop` alias are removed from the
+tap on publish. Ordinary pushes and PRs run typecheck + tests + build on macOS
 and Linux via `.github/workflows/ci.yml`.
 
 The npm package is published separately: `npm publish` (publishes
-`atop-tui`; runs the build via `prepack`; needs `npm login` once). Once a
+`hivemon`; runs the build via `prepack`; needs `npm login` once). Once a
 release includes `--version`, the formula's PTY smoke test can shrink to
-`assert_match version.to_s, shell_output("#{bin}/atop --version")`.
+`assert_match version.to_s, shell_output("#{bin}/hivemon --version")`.
 
 ## Contributing
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
