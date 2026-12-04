@@ -1,8 +1,28 @@
-# qtop
+# qtop · atop
 
-A btop-like tiled system monitor for your terminal, built with TypeScript, Ink, and systeminformation.
+**atop — an agentic process monitor.** A btop-like tiled system monitor for
+your terminal that watches your machine *and* your AI agents in one view:
+CPU, GPU, memory, network, disk and processes as interlocking hexagon
+hives — plus a live **Agents** tile for every `claude`, `opencode` and
+`docent` session on the box. Built with TypeScript, Ink, and
+systeminformation.
+
+The command is `qtop`; `atop` (**a**gent **top**) is the same tool under a
+second name, for when it's agents you're watching, not cores. (On Linux,
+`atop` also names the distro's Advanced TOP monitor — if you have that
+installed, use `qtop`.)
 
 ![qtop screenshot](docs/screenshot.png)
+
+The capture above is a fresh start: no agent has exported telemetry yet,
+so the Agents tile (top-left, slot `1`) prints the exact `export` lines to
+paste into the shell you run `claude` from. That snippet *is* the setup —
+qtop listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
+session exports, the snippet is replaced by one row per session: status
+glyph, agent, session id, model, state and tokens, with a session hive
+above. No exports? No problem — qtop still discovers running agents from
+the process table and reads Claude's transcripts and opencode's local
+server directly, so state and tokens fill in with zero configuration.
 
 ## Hive style
 qtop's style is a **hive**: every monitored unit is a hexagon **node**, packed
@@ -23,7 +43,8 @@ display modes (auto, color).
   and full command line in separate columns, top by CPU; press `f` to filter
   (by command, name, PID or user), `↑`/`↓` to pick a row and `k` to kill it
   (SIGTERM, after a `y/n` confirmation)
-- **Agents** — live AI-agent sessions (Claude Code this release) from their
+- **Agents** — live AI-agent sessions (claude, opencode, docent) from
+  process discovery, native transcript/server reads, or their
   OpenTelemetry export: one row per session with a status glyph
   (`●` working, `○` idle, `✓` done, `!` blocked/needs you), model and tokens.
   Model names are compacted to fit (`claude-sonnet-4-5-20250929` →

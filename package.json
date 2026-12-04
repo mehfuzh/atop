@@ -1,7 +1,7 @@
 {
   "name": "qtop",
   "version": "0.2.0",
-  "description": "btop-like tiled system monitor TUI",
+  "description": "atop — an agentic process monitor: btop-like tiled system monitor TUI with live AI-agent sessions",
   "type": "module",
   "license": "MIT",
   "repository": { "type": "git", "url": "git+https://github.com/mehfuzh/qtop.git" },
