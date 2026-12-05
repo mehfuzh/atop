@@ -11,26 +11,26 @@ interface Surface {
 
 /**
  * Dark terminal in the auto-mode monochrome look — plain white text on a
- * dark warm background, matching the page CSS. The TUI emits only black /
- * white / gray ANSI slots in mono mode, so the "white" / "bright white"
- * slots (37, 97) are what users actually see on screen; they map here to
- * pure white (#ffffff) and a near-white (#dcdcdc) — a typical dark
- * terminal's default ink, not the slightly-cream tone that read as
- * yellowish on the warm background. Dim slots (30, 90) keep a hint of
- * warmth so they don't clash with the bg; hue slots (31-36, 91-96) are
- * warmed too in case a coloured code leaks through; mono themes don't
- * use them.
+ * near-neutral dark background. The TUI emits only black / white / gray
+ * ANSI slots in mono mode, so the "white" / "bright white" slots (37, 97)
+ * are what users actually see on screen; they map here to pure white
+ * (#ffffff) and a near-white (#dcdcdc) — a typical dark terminal's
+ * default ink. The bg, chrome, title and dim slots are kept cool-neutral
+ * (not warm/sepia) so the terminal reads as a standard dark terminal
+ * against the page's sepia background, rather than as a sepia-on-sepia
+ * image. Hue slots (31-36, 91-96) are neutral fallbacks in case a
+ * coloured code leaks through; mono themes don't use them.
  */
 const DARK: Surface = {
-  bg: '#1c1712',
+  bg: '#1c1c1f',
   fg: '#ffffff',
-  title: '#a2946f',
-  chrome: '#16120c',
+  title: '#8a8a8a',
+  chrome: '#15151a',
   palette: {
-    30: '#5c5648', 31: '#c0a890', 32: '#c0a890', 33: '#c0a890',
-    34: '#c0a890', 35: '#c0a890', 36: '#c0a890', 37: '#dcdcdc',
-    90: '#8a857a', 91: '#8a857a', 92: '#8a857a', 93: '#8a857a',
-    94: '#8a857a', 95: '#8a857a', 96: '#8a857a', 97: '#ffffff',
+    30: '#4a4a4a', 31: '#a0a0a0', 32: '#a0a0a0', 33: '#a0a0a0',
+    34: '#a0a0a0', 35: '#a0a0a0', 36: '#a0a0a0', 37: '#dcdcdc',
+    90: '#808080', 91: '#808080', 92: '#808080', 93: '#808080',
+    94: '#808080', 95: '#808080', 96: '#808080', 97: '#ffffff',
   },
 };
 
