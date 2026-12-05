@@ -83,10 +83,13 @@
   }
   .install .copy:hover { color: var(--honey); border-color: var(--honey); }
   .install-alt { color: var(--dim); font-size: .85rem; margin: .5rem 0 0; }
+  .banner-wrap { container-type: inline-size; min-width: 0; }
   .banner {
-    color: var(--warn); font-size: .72rem; line-height: 1.25; margin: 0;
+    /* Scale the ~57-column ASCII art to the column so it never clips:
+       0.6em/char × 57 chars ≈ 86cqw at 2.5cqw, leaving room for padding. */
+    color: var(--warn); font-size: min(2.5cqw, .78rem); line-height: 1.3; margin: 0;
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 1.4rem 1.6rem; white-space: pre; overflow-x: auto;
+    padding: 1.2rem 1.3rem; white-space: pre; overflow-x: auto;
   }
   .banner .brand { color: var(--honey); font-weight: 700; }
   .banner .dim { color: var(--dim); }
@@ -183,6 +186,7 @@
         </div>
         <p class="install-alt">or <code>npm install -g hivemon</code> · macOS &amp; Linux · then just run <code>hivemon</code></p>
       </div>
+      <div class="banner-wrap">
       <pre class="banner"><span class="brand">██╗  ██╗██╗██╗   ██╗███████╗███╗   ███╗ ██████╗ ███╗   ██╗
 ██║  ██║██║██║   ██║██╔════╝████╗ ████║██╔═══██╗████╗  ██║
 ███████║██║██║   ██║█████╗  ██╔████╔██║██║   ██║██╔██╗ ██║
@@ -191,6 +195,7 @@
 ╚═╝  ╚═╝╚═╝  ╚═══╝  ╚══════╝╚═╝     ╚═╝ ╚═════╝ ╚═╝  ╚═══╝</span>
 <span class="dim">hive + monitor — machine and AI agents in one view</span>
 <span class="ok">collecting honey [....]</span></pre>
+      </div>
     </div>
   </div>
 
