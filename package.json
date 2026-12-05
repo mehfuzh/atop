@@ -1,15 +1,33 @@
 {
   "name": "hivemon",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "hivemon — an agentic process monitor: btop-like tiled system monitor TUI with live AI-agent sessions",
   "type": "module",
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/mehfuzh/hivemon.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mehfuzh/hivemon.git"
+  },
   "homepage": "https://github.com/mehfuzh/hivemon#readme",
   "bugs": "https://github.com/mehfuzh/hivemon/issues",
-  "keywords": ["tui", "system-monitor", "btop", "top", "ink", "claude", "agents", "opentelemetry"],
-  "engines": { "node": ">=18" },
-  "files": ["dist", "README.md", "LICENSE"],
+  "keywords": [
+    "tui",
+    "system-monitor",
+    "btop",
+    "top",
+    "ink",
+    "claude",
+    "agents",
+    "opentelemetry"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
   "bin": {
     "hivemon": "dist/index.js"
   },

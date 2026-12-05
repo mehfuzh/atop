@@ -105,10 +105,11 @@ Builds from the tagged release with Homebrew's own Node — nothing else
 needed. Installs `hivemon` on your PATH. Upgrade with `brew upgrade hivemon`,
 remove with `brew uninstall hivemon`, sanity-check with
 `brew test mehfuzh/tap/hivemon`.
-Homebrew never edits your shell rc: after install it prints the optional
-telemetry `export` snippet as caveats (also on `brew info hivemon`) — paste
-it into `~/.zshrc` yourself if you want cost and commits/PRs in the Agents
-tile. Everything else works with zero configuration.
+After install, the formula appends the optional Claude Code telemetry
+`export` snippet to your `~/.zshrc`/`~/.bashrc` automatically (it skips
+if the exports are already there, and `HIVEMON_SETUP_TELEMETRY=no` opts
+out; the snippet is also in the caveats, on `brew info hivemon`). No
+telemetry, no problem — everything else works with zero configuration.
 The formula lives in [`Formula/hivemon.rb`](Formula/hivemon.rb) and is published
 through the [mehfuzh/homebrew-tap](https://github.com/mehfuzh/homebrew-tap)
 tap. The `hivemon` name is unique — it doesn't clash with the distro's
