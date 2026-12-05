@@ -38,8 +38,7 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test tests/*.test.ts",
-    "screenshot": "FORCE_COLOR=3 tsx scripts/screenshot.tsx",
-    "screenshot:sepia": "FORCE_COLOR=3 tsx scripts/screenshot.tsx --sepia"
+    "screenshot": "FORCE_COLOR=3 tsx scripts/screenshot.tsx"
   },
   "dependencies": {
     "cli-boxes": "^3.0.0",

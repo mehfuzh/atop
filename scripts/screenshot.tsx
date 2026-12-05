@@ -6,19 +6,16 @@ import { Dashboard } from '../src/App.js';
 import { getMeta, collect, type Sample } from '../src/lib/stats.js';
 import type { AgentSession } from '../src/lib/agents.js';
 import type { History } from '../src/hooks/useStats.js';
-import { COLOR_THEME, colorThemeFor, monoThemeFor } from '../src/lib/theme.js';
+import { monoThemeFor } from '../src/lib/theme.js';
 import { ansiToSvg } from './ansi-svg.js';
 
 const COLS = 110;
 const ROWS = 34;
 const SAMPLES = 48;
 
-// --sepia shoots the light/sepia look (auto mono by default, --color for hues)
-const args = process.argv.slice(2);
-const sepia = args.includes('--sepia');
-const colorMode = args.includes('--color') || args.includes('--theme=color');
-const theme = sepia ? (colorMode ? colorThemeFor('light') : monoThemeFor('light')) : COLOR_THEME;
-const OUT = sepia ? 'docs/screenshot-sepia.svg' : 'docs/screenshot.svg';
+// One screenshot, one look: the sepia auto-mode monochrome, same as the site.
+const theme = monoThemeFor('light');
+const OUT = 'docs/screenshot.svg';
 
 class Capture extends Writable {
   frames: string[] = [];
@@ -83,7 +80,7 @@ async function main() {
 
   if (!frame) throw new Error('no frame captured');
   mkdirSync('docs', { recursive: true });
-  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: sepia ? 'sepia' : 'dark' }));
+  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: 'sepia' }));
   process.stderr.write(`wrote ${OUT}\n`);
 }
 

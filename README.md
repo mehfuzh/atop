@@ -250,12 +250,11 @@ Manual test of the TUI (needs a real terminal at least 80×24):
 The README image (`docs/screenshot.png`) is generated from real system
 metrics: the actual tiles are rendered off-screen (with a couple of
 representative agent sessions in the Agents tile) and the ANSI frame is
-converted to an image. A sepia variant is also available:
+converted to an image — in the sepia auto-mode look, the same warm
+monochrome the Pages site wears:
 ```sh
 npm run screenshot                                   # writes docs/screenshot.svg
-npm run screenshot:sepia                             # writes docs/screenshot-sepia.svg
-rsvg-convert --zoom=2 -o docs/screenshot.png docs/screenshot.svg               # brew install librsvg
-rsvg-convert --zoom=2 -o docs/screenshot-sepia.png docs/screenshot-sepia.svg
+rsvg-convert --zoom=2 -o docs/screenshot.png docs/screenshot.svg   # brew install librsvg
 ```
 
 ## Release
