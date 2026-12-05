@@ -89,8 +89,8 @@
   }
   .skip:focus { left: 0; outline: 2px solid var(--honey); outline-offset: 2px; }
 
-  /* Side-by-side: copy left, Agents panel right. */
-  .hero { padding: 4rem 0 2.5rem; }
+    /* Side-by-side: copy left, Agents panel right. */
+    .hero { padding: 5.5rem 0 3.5rem; }
   .hero-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 2.5rem; align-items: center; }
   .hero h1 { font-size: 2.6rem; line-height: 1.15; margin: 0 0 1rem; }
   .hero h1 .accent { color: var(--honey); }
@@ -117,7 +117,7 @@
     border-radius: 6px; padding: .2rem .6rem;
   }
   .install .copy:hover { color: var(--honey); border-color: var(--honey); }
-  .install-alt { color: var(--dim); font-size: .85rem; margin: .5rem 0 0; }
+    .install-alt { color: var(--dim); font-size: .85rem; margin: .85rem 0 0; }
   .banner-wrap { container-type: inline-size; min-width: 0; width: 100%; }
   .term {
     /* The Agents tile as a product shot: title bar, rows, key hints —
@@ -159,7 +159,7 @@
     .term-agents .cursor, .term-agents .g-work { animation: none; }
   }
 
-  section { padding: 2.6rem 0; border-top: 1px solid var(--border); }
+    section { padding: 3.5rem 0; border-top: 1px solid var(--border); }
   h2 { font-size: 1.6rem; margin: 0 0 .4rem; }
   h2 .hex { color: var(--honey); margin-right: .4rem; }
   .sub { color: var(--dim); margin: 0 0 1.6rem; }
@@ -206,14 +206,15 @@
   .shot img { width: 100%; border-radius: 12px; border: 1px solid var(--border); display: block; }
   .shot figcaption { color: var(--dim); font-size: .88rem; margin-top: .5rem; }
 
-  footer { border-top: 1px solid var(--border); padding: 2rem 0 3rem; color: var(--dim); font-size: .9rem; }
+    footer { border-top: 1px solid var(--border); padding: 3rem 0 3rem; color: var(--dim); font-size: .9rem; }
   footer .wrap { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 
-  @media (max-width: 760px) {
-    .hero-grid { grid-template-columns: 1fr; gap: 1.8rem; }
-    .hero h1 { font-size: 2rem; }
-    nav { display: none; }
-  }
+    @media (max-width: 760px) {
+      .hero { padding: 3rem 0 2.5rem; }
+      section { padding: 2.5rem 0; }
+      .hero-grid { grid-template-columns: 1fr; gap: 1.8rem; }
+      nav { display: none; }
+    }
 
   /* Trendy additions: bigger editorial type, numbered sections, hero stats,
      config file tree, FAQ, repeat CTA, multi-column footer. */
@@ -226,7 +227,7 @@
   .stat span { color: var(--dim); font-size: .74rem; margin-top: .4rem; letter-spacing: .08em; text-transform: uppercase; }
   h2 .num { display: block; font-family: var(--mono); font-size: .72rem; color: var(--dim); margin-bottom: .7rem; letter-spacing: .16em; font-weight: 500; }
   h2 .num::before { content: ''; display: inline-block; width: 22px; height: 1px; background: var(--dim); margin-right: .8rem; vertical-align: middle; }
-  .tree { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.1rem 1.3rem; font-family: var(--mono); font-size: .85rem; line-height: 1.85; color: var(--text); margin: 1.2rem 0 0; overflow-x: auto; }
+    .tree { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 1.3rem 1.4rem; font-family: var(--mono); font-size: .85rem; line-height: 1.85; color: var(--text); margin: 1.2rem 0 0; overflow-x: auto; }
   .tree .dir { color: var(--honey); }
   .tree .file { color: var(--text); }
   .tree .desc { color: var(--dim); }
@@ -238,7 +239,7 @@
   .faq details[open] summary::before { transform: rotate(90deg); }
   .faq summary::-webkit-details-marker { display: none; }
   .faq p { color: var(--dim); margin: .7rem 0 0 1.4rem; font-size: .95rem; line-height: 1.6; }
-  .final-cta { background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%); border: 1px solid var(--border); border-radius: 16px; padding: 3.5rem 2rem; text-align: center; margin: 3rem 0 0; }
+    .final-cta { background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%); border: 1px solid var(--border); border-radius: 16px; padding: 2.75rem 1.75rem; text-align: center; margin: 3rem 0 0; }
   .final-cta h2 { margin-bottom: 1rem; }
   .final-cta p { color: var(--dim); max-width: 520px; margin: 0 auto 1.4rem; font-size: 1.05rem; }
   .final-cta .install { max-width: 480px; margin: 1.6rem auto 0; }
