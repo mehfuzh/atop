@@ -7,19 +7,21 @@
 <meta name="description" content="A btop-like terminal system monitor that watches your machine and your AI agents in one view. Live claude, opencode and docent sessions with zero configuration.">
 <style>
   :root {
-    --bg: #0b0e14;
-    --panel: #11151f;
-    --panel-2: #161b28;
-    --border: #232a3b;
-    --text: #d7dce6;
-    --dim: #8b93a7;
-    --honey: #f5b83d;
-    --ok: #4ade80;
-    --warn: #fbbf24;
-    --crit: #f87171;
-    --claude: #e879f9;
-    --docent: #22d3ee;
-    --opencode: #4ade80;
+    /* Sepia: one warm hue, states encoded by intensity — the app's auto-mode
+       look on a sepia terminal. No magenta/cyan/green anywhere. */
+    --bg: #fdf6e3;
+    --panel: #f6eed9;
+    --panel-2: #efe5cc;
+    --border: #d9cdb2;
+    --text: #43371f;
+    --dim: #8a7d61;
+    --honey: #6b5a2e;
+    --ok: #6f6141;
+    --warn: #4a3d20;
+    --crit: #2e2510;
+    --claude: #5c4d28;
+    --docent: #7a6b48;
+    --opencode: #6f6141;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
@@ -41,7 +43,7 @@
 
   header.site {
     position: sticky; top: 0; z-index: 10;
-    background: rgba(11,14,20,.92); backdrop-filter: blur(6px);
+    background: rgba(253,246,227,.92); backdrop-filter: blur(6px);
     border-bottom: 1px solid var(--border);
   }
   header.site .wrap { display: flex; align-items: center; gap: 1.5rem; height: 56px; }
@@ -62,7 +64,7 @@
     display: inline-block; padding: .6rem 1.2rem; border-radius: 8px; font-weight: 600;
     border: 1px solid var(--border);
   }
-  .btn.primary { background: var(--honey); color: #14100a; border-color: var(--honey); }
+  .btn.primary { background: var(--honey); color: #fdf6e3; border-color: var(--honey); }
   .btn.primary:hover { filter: brightness(1.08); text-decoration: none; }
   .btn.ghost { color: var(--text); background: var(--panel); }
   .btn.ghost:hover { border-color: var(--honey); text-decoration: none; }
@@ -223,10 +225,10 @@
         <h3><span class="glyph" style="color:var(--honey)">⬢</span> Fleet rollup in the title</h3>
         <p>The tile title sums the whole fleet: session count, how many are blocked, total cost, and commits/PRs created (from Claude Code's <code>commit.count</code> / <code>pull_request.count</code> telemetry). Cost shows only when non-zero.</p>
       </div>
-      <div class="card">
-        <h3><span class="glyph k-claude">⬢</span> A colour per agent</h3>
-        <p>In color mode each tool owns a slot — <span class="k-claude">claude magenta</span>, <span class="k-docent">docent cyan</span>, <span class="k-opencode">opencode green</span> — so you can read the fleet at a glance. Auto/mono mode encodes the same states by intensity.</p>
-      </div>
+        <div class="card">
+          <h3><span class="glyph k-claude">⬢</span> A tone per agent</h3>
+          <p>In the default sepia auto mode each tool reads by intensity — <span class="k-claude">claude</span>, <span class="k-docent">docent</span> and <span class="k-opencode">opencode</span> in distinct warm tones. Press <code>t</code> for color mode and each tool owns a hue instead.</p>
+        </div>
       <div class="card">
         <h3><span class="glyph g-work">⬢</span> Bring your own agent</h3>
         <p>hivemon runs its own loopback OTLP/JSON receiver on <code>127.0.0.1:4318</code> — no external collector. Any agent that exports OTLP over <code>http/json</code> with <code>session.id</code> attributes can light up the same tile.</p>
@@ -262,8 +264,8 @@
       </div>
     </div>
     <figure class="shot">
-      <img src="screenshot.png" alt="hivemon terminal screenshot: tiled hexagon system monitor with the Agents tile top-left">
-      <figcaption>hivemon on a fresh start — the Agents tile prints the exact export snippet until a session starts.</figcaption>
+      <img src="screenshot-sepia.png" alt="hivemon on a sepia terminal: tiled hexagon system monitor in warm monochrome, the Agents tile top-left">
+      <figcaption>hivemon on a fresh start, in its sepia auto-mode look — the same warm monochrome this page wears. The Agents tile prints the exact export snippet until a session starts.</figcaption>
     </figure>
   </section>
 
@@ -301,13 +303,10 @@ claude</code></pre>
     </div>
     <p class="tabs-note">
       Tiles are movable: <code>Tab</code> selects, arrows swap with the neighbour. Two display modes —
-      <code>auto</code> (monochrome matched to your terminal's background) and <code>color</code>
-      (<code>hivemon --theme=color</code>, or press <code>t</code>). Your terminal's palette decides the look.
+      <code>auto</code> (monochrome matched to your terminal's background — the sepia look of this page
+      and the screenshot above) and <code>color</code> (<code>hivemon --theme=color</code>, or press
+      <code>t</code>). Your terminal's palette decides the look.
     </p>
-    <figure class="shot">
-      <img src="screenshot-sepia.png" alt="hivemon on a sepia terminal: the same hexagon hives in warm monochrome, matched to the light background">
-      <figcaption>On a sepia or light terminal — <code>auto</code> mode reads your background and draws the whole hive in warm monochrome. No config, no flags.</figcaption>
-    </figure>
   </section>
 
   <section id="keys">
