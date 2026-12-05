@@ -23,17 +23,17 @@ const DARK: Surface = {
   },
 };
 
-/** Paper terminal: off-white background, black ink, grayscale hues. */
-const PAPER: Surface = {
-    bg: '#fafaf6',
-    fg: '#1a1a1a',
-    title: '#7a7a72',
-    chrome: '#f0eee6',
+/** Sepia paper terminal: warm background, dark brown ink, muted hues. */
+const SEPIA: Surface = {
+    bg: '#f4ecd8',
+    fg: '#4a3f35',
+    title: '#9c8b76',
+    chrome: '#e9dfc7',
     palette: {
-      30: '#1a1a1a', 31: '#2a2a2a', 32: '#555555', 33: '#1a1a1a',
-      34: '#555555', 35: '#1a1a1a', 36: '#555555', 37: '#2a2a2a',
-      90: '#888888', 91: '#444444', 92: '#777777', 93: '#2a2a2a',
-      94: '#666666', 95: '#333333', 96: '#777777', 97: '#0a0a0a',
+      30: '#4a3f35', 31: '#a04b3c', 32: '#5f7a3d', 33: '#9a7b2f',
+      34: '#4f6d8f', 35: '#8a5a83', 36: '#3f7d7a', 37: '#6b5d4f',
+      90: '#9c8b76', 91: '#b0563f', 92: '#6b8a42', 93: '#a8862f',
+      94: '#57799e', 95: '#96628e', 96: '#468a86', 97: '#332b22',
     },
 };
 
@@ -92,10 +92,10 @@ function parseLine(line: string, state: { fg: string; bold: boolean; dim: boolea
 
 export function ansiToSvg(
   ansi: string,
-  opts: { columns: number; rows: number; title: string; surface?: 'dark' | 'paper' }
+  opts: { columns: number; rows: number; title: string; surface?: 'dark' | 'sepia' }
 ): string {
   const { columns, rows, title } = opts;
-  const surface = opts.surface === 'paper' ? PAPER : DARK;
+  const surface = opts.surface === 'sepia' ? SEPIA : DARK;
   const width = Math.ceil(PAD_X * 2 + columns * CHAR_W);
   const height = CHROME_H + PAD_Y * 2 + rows * LINE_H;
   const state = { fg: surface.fg, bold: false, dim: false };

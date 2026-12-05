@@ -152,7 +152,7 @@ export const COLOR_THEME: Theme = withSlots(
 );
 
   /**
-   * Color mode for light terminals (white, paper, solarized-light, …): the same
+   * Color mode for light terminals (white, sepia, solarized-light, …): the same
    * semantic slots as COLOR_THEME but with dark text slots, so every colour
    * stays readable on a light background. No `bg` is painted — the terminal's
    * own background colour shows through.
@@ -194,10 +194,10 @@ export function colorThemeFor(bg: 'light' | 'dark'): Theme {
 }
 
   /**
-   * Auto mode for dark terminals: monochrome ("paper") — only the terminal's
+   * Auto mode for dark terminals: monochrome ("sepia") — only the terminal's
    * black/white/gray slots, no hues. Health is encoded by intensity instead of
    * colour: grey = healthy, white = warning, bright white = critical. No `bg`
-   * is painted, so the terminal's own tint (paper, solarized, …) shows through.
+   * is painted, so the terminal's own tint (sepia, solarized, …) shows through.
    */
 export const MONO_THEME: Theme = withSlots(
   {
@@ -231,7 +231,7 @@ export const MONO_THEME: Theme = withSlots(
 );
 
   /**
-   * Auto mode for light terminals (white, paper, solarized-light, …): the same
+   * Auto mode for light terminals (white, sepia, solarized-light, …): the same
    * monochrome slots flipped to dark text — black/gray only, still no hues and
    * no painted background.
    */
@@ -323,7 +323,7 @@ export function parseThemeRequest(argv: string[] = [], env?: string): ThemeReque
   /**
    * Auto mode: monochrome (black/white/gray only) with text slots matched to
    * the terminal's background — no hues and no painted background, so
-   * paper/white/dark terminals keep their own colour and hivemon's text stays
+   * sepia/white/dark terminals keep their own colour and hivemon's text stays
    * readable on it.
    */
 export function themeForBackground(bg: 'light' | 'dark'): Theme {

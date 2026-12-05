@@ -62,23 +62,23 @@
       font-display: swap;
     }
     :root {
-      /* Paper: off-white background, black ink, grayscale hues — the app's
-         auto-mode look on a light terminal. Darker = hotter; no
+      /* Dark sepia: one warm hue, states encoded by intensity — the app's
+         auto-mode look on a dark terminal. Brighter = hotter; no
          magenta/cyan/green anywhere. */
-      color-scheme: light;
-      --bg: #fafaf6;
-      --panel: #f4f3ed;
-      --panel-2: #ebebe5;
-      --border: #d4d2ca;
-      --text: #111111;
-      --dim: #707070;
-      --honey: #000000;
-      --ok: #1a1a1a;
-      --warn: #000000;
-      --crit: #000000;
-      --claude: #1a1a1a;
-      --docent: #555555;
-      --opencode: #2a2a2a;
+      color-scheme: dark;
+      --bg: #1c1712;
+      --panel: #241e16;
+      --panel-2: #2e261b;
+      --border: #4a3f2c;
+      --text: #e8ddc4;
+      --dim: #a2946f;
+      --honey: #d4b878;
+      --ok: #c9b98e;
+      --warn: #e3cd96;
+      --crit: #f5e7bd;
+      --claude: #dcc794;
+      --docent: #b3a37c;
+      --opencode: #c9b98e;
         --mono: "Helix Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
     }
   * { box-sizing: border-box; }
@@ -100,7 +100,7 @@
 
     header.site {
       position: sticky; top: 0; z-index: 10;
-      background: rgba(250,250,246,.92); backdrop-filter: blur(6px);
+      background: rgba(28,23,18,.92); backdrop-filter: blur(6px);
       border-bottom: 1px solid var(--border);
     }
   header.site .wrap { display: flex; align-items: center; gap: 1.5rem; height: 56px; }
@@ -176,10 +176,10 @@
   }
   .term-agents .title { color: var(--honey); font-weight: 700; }
   .term-agents .dim { color: var(--dim); }
-    /* blocked sorts first in the real tile — give it a faint gray stripe */
+    /* blocked sorts first in the real tile — give it a faint amber stripe */
     .term-agents .row-blocked {
       display: block; margin: 0 -1.3rem; padding: 0 1.3rem;
-      background: rgba(0,0,0,.05);
+      background: rgba(227,205,150,.08);
     }
   .term-agents .g-work { animation: pulse 2.4s ease-in-out infinite; }
   .term-agents .cursor { color: var(--ok); animation: blink 1.1s steps(1) infinite; }
@@ -352,8 +352,8 @@
       <h2><small class="num">01</small>The <span class="em">whole</span> hive</h2>
       <p class="sub">hivemon on a fresh terminal — same warm look, all seven tiles.</p>
       <figure class="shot">
-          <img src="screenshot.png" alt="hivemon on a paper terminal: tiled hexagon system monitor in black-and-white monochrome, the Agents tile top-left">
-          <figcaption>hivemon on a fresh start, in its paper-style black-and-white auto-mode look on a light terminal — the same monochrome this page wears. The Agents tile prints the exact export snippet until a session starts.</figcaption>
+          <img src="screenshot.png" alt="hivemon on a sepia terminal: tiled hexagon system monitor in warm monochrome, the Agents tile top-left">
+          <figcaption>hivemon on a fresh start, in its sepia auto-mode look on a light terminal — the same warm monochrome this page wears, dark. The Agents tile prints the exact export snippet until a session starts.</figcaption>
       </figure>
     </section>
 
@@ -443,7 +443,7 @@
       </div>
         <div class="card">
           <h3><span class="glyph k-claude">⬢</span> A tone per agent</h3>
-            <p>In the default paper auto mode each tool reads by intensity — <span class="k-claude">claude</span>, <span class="k-docent">docent</span> and <span class="k-opencode">opencode</span> in distinct tones. Press <code>t</code> for color mode and each tool owns a hue instead.</p>
+            <p>In the default sepia auto mode each tool reads by intensity — <span class="k-claude">claude</span>, <span class="k-docent">docent</span> and <span class="k-opencode">opencode</span> in distinct warm tones. Press <code>t</code> for color mode and each tool owns a hue instead.</p>
         </div>
       <div class="card">
         <h3><span class="glyph g-work">⬢</span> Bring your own agent</h3>
@@ -499,7 +499,7 @@ claude</code></pre>
     </div>
     <p class="tabs-note">
       Tiles are movable: <code>Tab</code> selects, arrows swap with the neighbour. Two display modes —
-        <code>auto</code> (monochrome matched to your terminal's background — the paper look of this page
+        <code>auto</code> (monochrome matched to your terminal's background — the warm look of this page
         and the screenshot above, light or dark) and <code>color</code> (<code>hivemon --theme=color</code>, or press
       <code>t</code>). Your terminal's palette decides the look.
     </p>

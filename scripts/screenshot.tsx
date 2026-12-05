@@ -13,8 +13,8 @@ const COLS = 110;
 const ROWS = 34;
 const SAMPLES = 48;
 
-// One screenshot, one look: the paper-style black-and-white auto mode, same as the site.
-const theme = monoThemeFor('light');
+// One screenshot, one look: the dark sepia auto mode, same as the site.
+const theme = monoThemeFor('dark');
 const OUT = 'docs/screenshot.svg';
 
 class Capture extends Writable {
@@ -80,7 +80,7 @@ async function main() {
 
   if (!frame) throw new Error('no frame captured');
   mkdirSync('docs', { recursive: true });
-    writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: 'paper' }));
+    writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: 'dark' }));
   process.stderr.write(`wrote ${OUT}\n`);
 }
 
