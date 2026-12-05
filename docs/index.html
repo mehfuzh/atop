@@ -59,15 +59,9 @@
   .hero h1 .accent { color: var(--honey); }
   .hero p.lede { font-size: 1.12rem; color: var(--dim); margin: 0 0 1.6rem; }
   .hero p.lede strong { color: var(--text); }
-  .cta { display: flex; gap: .8rem; flex-wrap: wrap; }
-  .btn {
-    display: inline-block; padding: .6rem 1.2rem; border-radius: 8px; font-weight: 600;
-    border: 1px solid var(--border);
-  }
-  .btn.primary { background: var(--honey); color: #fdf6e3; border-color: var(--honey); }
-  .btn.primary:hover { filter: brightness(1.08); text-decoration: none; }
-  .btn.ghost { color: var(--text); background: var(--panel); }
-  .btn.ghost:hover { border-color: var(--honey); text-decoration: none; }
+  footer .gh { display: inline-flex; align-items: center; }
+  footer .gh img { width: 20px; height: 20px; display: block; }
+  footer .gh:hover img { filter: brightness(.55); }
   .install {
     margin: 1.2rem 0 0; padding: .8rem 1rem;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
@@ -159,7 +153,6 @@
       <a href="#start">Get started</a>
       <a href="#telemetry">Telemetry</a>
       <a href="#keys">Keys</a>
-      <a href="https://github.com/mehfuzh/hivemon">GitHub</a>
     </nav>
   </div>
 </header>
@@ -177,10 +170,6 @@
           <span class="k-docent">docent</span> session on the box, next to your CPU, GPU, memory,
           network, disk and processes — all drawn as interlocking hexagon hives.
         </p>
-        <div class="cta">
-          <a class="btn primary" href="#start">Get started</a>
-          <a class="btn ghost" href="https://github.com/mehfuzh/hivemon">View on GitHub</a>
-        </div>
         <div class="install">
           <span class="prompt">$</span>
           <span class="cmd" id="brew-cmd">brew install mehfuzh/tap/hivemon</span>
@@ -328,7 +317,9 @@ claude</code></pre>
 <footer>
   <div class="wrap">
     <span>⬢ hivemon — MIT © mehfuzh</span>
-    <a href="https://github.com/mehfuzh/hivemon">GitHub</a>
+    <a class="gh" href="https://github.com/mehfuzh/hivemon" aria-label="hivemon on GitHub" title="GitHub">
+      <img src="github.svg" alt="" width="20" height="20">
+    </a>
     <a href="https://github.com/mehfuzh/hivemon/releases">Releases</a>
     <a href="https://www.npmjs.com/package/hivemon">npm</a>
     <a href="https://github.com/mehfuzh/hivemon/blob/main/CONTRIBUTING.md">Contributing</a>
