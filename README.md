@@ -15,9 +15,9 @@ Advanced TOP (`atop`) on Linux.
 
 ![hivemon screenshot](docs/screenshot.png)
 
-The capture above is a fresh start: no agent has exported telemetry yet,
-so the Agents tile (top-left, slot `1`) prints the exact `export` lines to
-paste into the shell you run `claude` from. That snippet *is* the setup —
+The capture above is a fresh start: the Agents tile (top-left, slot `1`)
+prints the exact `export` lines to paste into the shell you run `claude`
+from. That snippet *is* the setup —
 hivemon listens on loopback OTLP/JSON (`127.0.0.1:4318`), and the moment a
 session exports, the snippet is replaced by one row per session: status
 glyph, agent, session id, model, state and tokens. No exports? No
@@ -54,8 +54,8 @@ display modes (auto, color).
   Claude Code telemetry (`claude_code.commit.count` / `pull_request.count`).
   Model names are compacted to fit (`claude-sonnet-4-5-20250929` →
   `sonnet-4.5`); only genuinely long names get an ellipsis.
-   Each known tool gets its own colour in color mode — claude magenta,
-   docent cyan, opencode green (auto/mono collapses them like every slot).
+     Each known tool gets its own colour in color mode — claude magenta,
+     docent cyan, opencode green (auto/paper collapses them to grayscale).
    The rows themselves are the hive: each session's leading hexagon is
    filled while it's working (`⬢`), amber when blocked, hollow grey
    (`⬡`) when quiet.
@@ -158,8 +158,8 @@ falling back to `COLORFGBG` and then the macOS light/dark appearance, and
 draws **monochrome** — only black, white and gray slots, no hues. Dark text
 on a light terminal, light text on a dark one; node health is encoded by
 intensity (grey healthy → white warning → bright critical on dark terminals).
-Neither mode paints its own background, so your terminal's colour (sepia,
-white, dark, solarized, …) shows through and every text slot stays readable
+  Neither mode paints its own background, so your terminal's colour (paper,
+  white, dark, solarized, …) shows through and every text slot stays readable
 on it. Pick a mode explicitly at launch to
 override:
 ```sh
@@ -247,11 +247,11 @@ Manual test of the TUI (needs a real terminal at least 80×24):
 7. `q` or `Esc` quits cleanly
 
 ## Screenshot
-The README image (`docs/screenshot.png`) is generated from real system
-metrics: the actual tiles are rendered off-screen (with a couple of
-representative agent sessions in the Agents tile) and the ANSI frame is
-converted to an image — in the sepia auto-mode look, the same warm
-monochrome the Pages site wears:
+  The README image (`docs/screenshot.png`) is generated from real system
+  metrics: the actual tiles are rendered off-screen (with a couple of
+  representative agent sessions in the Agents tile) and the ANSI frame is
+  converted to an image — in the paper-style black-and-white auto-mode look,
+  the same monochrome the Pages site wears:
 ```sh
 npm run screenshot                                   # writes docs/screenshot.svg
 rsvg-convert --zoom=2 -o docs/screenshot.png docs/screenshot.svg   # brew install librsvg

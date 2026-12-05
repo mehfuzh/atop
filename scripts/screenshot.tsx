@@ -13,7 +13,7 @@ const COLS = 110;
 const ROWS = 34;
 const SAMPLES = 48;
 
-// One screenshot, one look: the sepia auto-mode monochrome, same as the site.
+// One screenshot, one look: the paper-style black-and-white auto mode, same as the site.
 const theme = monoThemeFor('light');
 const OUT = 'docs/screenshot.svg';
 
@@ -80,7 +80,7 @@ async function main() {
 
   if (!frame) throw new Error('no frame captured');
   mkdirSync('docs', { recursive: true });
-  writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: 'sepia' }));
+    writeFileSync(OUT, ansiToSvg(frame, { columns: COLS, rows: ROWS, title: 'hivemon', surface: 'paper' }));
   process.stderr.write(`wrote ${OUT}\n`);
 }
 
