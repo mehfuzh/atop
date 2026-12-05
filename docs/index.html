@@ -5,6 +5,32 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>hivemon — an agentic process monitor</title>
 <meta name="description" content="A btop-like terminal system monitor that watches your machine and your AI agents in one view. Live claude, opencode and docent sessions with zero configuration.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpolygon%20points%3D%228%2C1%2014%2C4.5%2014%2C11.5%208%2C15%202%2C11.5%202%2C4.5%22%20fill%3D%22%23d4b878%22/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:title" content="hivemon — an agentic process monitor">
+<meta property="og:description" content="A btop-like terminal system monitor that watches your machine and your AI agents in one view. Live claude, opencode and docent sessions with zero configuration.">
+<meta property="og:image" content="https://mehfuzh.github.io/hivemon/screenshot.png">
+<meta property="og:url" content="https://mehfuzh.github.io/hivemon/">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="hivemon — an agentic process monitor">
+<meta name="twitter:description" content="A btop-like terminal system monitor that watches your machine and your AI agents in one view. Live claude, opencode and docent sessions with zero configuration.">
+<meta name="twitter:image" content="https://mehfuzh.github.io/hivemon/screenshot.png">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "hivemon",
+  "description": "A btop-like terminal system monitor that watches your machine and your AI agents in one view. Live claude, opencode and docent sessions with zero configuration.",
+  "url": "https://mehfuzh.github.io/hivemon/",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "macOS, Linux",
+  "license": "https://opensource.org/licenses/MIT",
+  "softwareVersion": "0.2.0",
+  "image": "https://mehfuzh.github.io/hivemon/screenshot.png",
+  "author": { "@type": "Person", "name": "mehfuzh" },
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
 <style>
   :root {
     /* Dark sepia: one warm hue, states encoded by intensity — the app's
@@ -54,6 +80,14 @@
   nav { display: flex; gap: 1.1rem; margin-left: auto; font-size: .92rem; }
   nav a { color: var(--dim); }
   nav a:hover { color: var(--text); text-decoration: none; }
+
+  /* Accessibility: skip-to-content link for keyboard users. */
+  .skip {
+    position: absolute; left: -9999px; top: 0; z-index: 20;
+    background: var(--honey); color: var(--bg);
+    padding: .5rem .9rem; border-radius: 0 0 6px 0; font-weight: 700;
+  }
+  .skip:focus { left: 0; outline: 2px solid var(--honey); outline-offset: 2px; }
 
   /* Side-by-side: copy left, Agents panel right. */
   .hero { padding: 4rem 0 2.5rem; }
@@ -187,7 +221,7 @@
 <header class="site">
   <div class="wrap">
     <span class="logo"><span class="hex">⬢</span>hivemon</span>
-    <nav>
+    <nav aria-label="primary">
       <a href="#agents">Agents</a>
       <a href="#start">Get started</a>
       <a href="#telemetry">Telemetry</a>
@@ -196,7 +230,11 @@
   </div>
 </header>
 
+<a class="skip" href="#main">Skip to content</a>
+
 <div class="wrap">
+
+  <main id="main">
 
   <div class="hero">
     <div class="hero-grid">
@@ -352,6 +390,7 @@ claude</code></pre>
     </table>
   </section>
 
+  </main>
 </div>
 
 <footer>
