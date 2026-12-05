@@ -6,15 +6,17 @@ import { VERSION } from '../lib/version.js';
 /** Plain-text banner. */
 const HIVEMON: string[] = ['HIVE'];
 
-/** Line-art cat keeping watch over the hive. */
-const CAT: string[] = [
-  '  /\\_____/\\  ',
-  ' /  o   o  \\ ',
-  '( ==  ^  == )',
-  ' )         ( ',
-  '(           )',
-  '( (  )   (  ) )',
-  '(__(_)___(_)__)',
+/** Line-art bee — the hive's own worker, wings out, stripes on. */
+const BEE: string[] = [
+  '    \\     /    ',
+  '     \\   /     ',
+  '    ( o o )    ',
+  '   / \\ ^ / \\   ',
+  '  /  |===|  \\  ',
+  '  \\  |---|  /  ',
+  '   \\ |===| /   ',
+  "     '---'     ",
+  '       v       ',
 ];
 
 export interface SplashProps {
@@ -33,8 +35,8 @@ export function Splash({ theme }: SplashProps) {
         ))}
       </Box>
             <Box flexDirection="column" alignItems="flex-start" marginTop={1}>
-        {CAT.map((line, i) => (
-          <Text key={`cat-${i}`} color={resolveColor(theme, 'warn')}>
+        {BEE.map((line, i) => (
+          <Text key={`bee-${i}`} color={resolveColor(theme, 'warn')}>
             {line}
           </Text>
         ))}
