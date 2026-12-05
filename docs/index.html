@@ -99,7 +99,7 @@
   .term-title .dot:nth-child(3) { background: var(--honey); }
   .term-title .name { flex: 1; text-align: center; }
   .term-title .pad { width: 46px; flex: none; } /* balances the dots so the title centers */
-  .term-body { aspect-ratio: 4 / 3; display: flex; align-items: center; }
+  .term-body { aspect-ratio: 4 / 3; display: flex; flex-direction: column; justify-content: space-between; }
   .banner {
     /* Scale the ~57-column ASCII art to the column so it never clips:
        0.6em/char × 57 chars ≈ 86cqw at 2.5cqw, leaving room for padding. */
@@ -114,6 +114,15 @@
   .banner .cursor { color: var(--ok); animation: blink 1.1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .banner .cursor { animation: none; } }
+  .term-agents {
+    /* A miniature Agents tile pinned to the bottom of the screen, scaled
+       with the same container units as the banner (~60 columns fit). */
+    margin: 0; border-top: 1px solid var(--border); background: var(--panel-2);
+    padding: .6rem 1.3rem .8rem; white-space: pre; overflow-x: auto;
+    font-size: min(2.2cqw, .7rem); line-height: 1.55; color: var(--text);
+  }
+  .term-agents .title { color: var(--honey); font-weight: 700; }
+  .term-agents .dim { color: var(--dim); }
 
   section { padding: 2.6rem 0; border-top: 1px solid var(--border); }
   h2 { font-size: 1.6rem; margin: 0 0 .4rem; }
@@ -207,7 +216,7 @@
         <p class="install-alt">or <code>npm install -g hivemon</code> · macOS &amp; Linux · then just run <code>hivemon</code></p>
       </div>
       <div class="banner-wrap">
-      <div class="term" role="img" aria-label="A 4:3 terminal window showing the hivemon wordmark in ASCII art">
+      <div class="term" role="img" aria-label="A 4:3 terminal window showing the hivemon wordmark in ASCII art above a small Agents tile with three sessions: claude working, opencode blocked, docent idle">
       <div class="term-title" aria-hidden="true">
         <span class="dot"></span><span class="dot"></span><span class="dot"></span>
         <span class="name">hivemon — 80×24</span>
@@ -222,6 +231,10 @@
 ╚═╝  ╚═╝╚═╝  ╚═══╝  ╚══════╝╚═╝     ╚═╝ ╚═════╝ ╚═╝  ╚═══╝</span>
 <span class="dim">hive + monitor — machine and AI agents in one view</span>
 <span class="ok">collecting honey [....]</span><span class="cursor">▌</span></pre>
+      <pre class="term-agents" aria-hidden="true"><span class="title">1·Agents · 3 sessions · 1 blocked · $2.46 · 2 commits · 1 PR</span>
+<span class="g-work">⬢</span> <span class="k-claude">claude</span>   a1b2c3  sonnet-4.5   working   128k tok  $1.84
+<span class="g-block">!</span> <span class="k-opencode">opencode</span> d4e5f6  gpt-5        blocked    42k tok  $0.62
+<span class="g-idle">⬡</span> <span class="k-docent">docent</span>   f7a8b9  sonnet-4.5   idle        9k tok   <span class="dim">—</span></pre>
       </div>
       </div>
       </div>
