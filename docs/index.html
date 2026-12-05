@@ -85,25 +85,15 @@
   .install-alt { color: var(--dim); font-size: .85rem; margin: .5rem 0 0; }
   .banner-wrap { container-type: inline-size; min-width: 0; }
   .term {
+    /* Just the Agents panel — a 4:3 tile, no terminal window chrome. */
+    aspect-ratio: 4 / 3; display: flex; align-items: center;
     border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
     background: var(--panel); box-shadow: 0 14px 36px rgba(0,0,0,.35);
   }
-  .term-title {
-    display: flex; align-items: center; gap: .45rem;
-    background: var(--panel-2); border-bottom: 1px solid var(--border);
-    padding: .5rem .8rem; font-family: var(--mono); font-size: .75rem; color: var(--dim);
-  }
-  .term-title .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .term-title .dot:nth-child(1) { background: var(--border); }
-  .term-title .dot:nth-child(2) { background: var(--dim); }
-  .term-title .dot:nth-child(3) { background: var(--honey); }
-  .term-title .name { flex: 1; text-align: center; }
-  .term-title .pad { width: 46px; flex: none; } /* balances the dots so the title centers */
-  .term-body { aspect-ratio: 4 / 3; display: flex; flex-direction: column; justify-content: center; }
   .term-agents {
-    /* The Agents tile is the whole screen: ~60 columns scaled with
-       container units (0.6em/char × 60 chars ≈ 90cqw at 2.5cqw). */
-    margin: 0; width: 100%;
+    /* ~60 columns scaled with container units
+       (0.6em/char × 60 chars ≈ 90cqw at 2.5cqw). */
+    margin: 0; width: 100%; background: none; border: 0; border-radius: 0;
     padding: 1.2rem 1.3rem; white-space: pre; overflow-x: auto;
     font-size: min(2.5cqw, .85rem); line-height: 1.7; color: var(--text);
   }
@@ -205,18 +195,11 @@
         <p class="install-alt">macOS &amp; Linux · or the install script below · then just run <code>hivemon</code></p>
       </div>
       <div class="banner-wrap">
-      <div class="term" role="img" aria-label="A 4:3 terminal window showing the Agents tile with three sessions: claude working, opencode blocked, docent idle">
-      <div class="term-title" aria-hidden="true">
-        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        <span class="name">agents — 80×24</span>
-        <span class="pad"></span>
-      </div>
-      <div class="term-body">
+      <div class="term" role="img" aria-label="A 4:3 Agents panel with three sessions: claude working, opencode blocked, docent idle">
       <pre class="term-agents" aria-hidden="true"><span class="title">1·Agents · 3 sessions · 1 blocked · $2.46 · 2 commits · 1 PR</span>
 <span class="g-work">⬢</span> <span class="k-claude">claude</span>   a1b2c3  sonnet-4.5   working   128k tok  $1.84
 <span class="g-block">!</span> <span class="k-opencode">opencode</span> d4e5f6  gpt-5        blocked    42k tok  $0.62
 <span class="g-idle">⬡</span> <span class="k-docent">docent</span>   f7a8b9  sonnet-4.5   idle        9k tok   <span class="dim">—</span><span class="cursor">▌</span></pre>
-      </div>
       </div>
       </div>
     </div>
