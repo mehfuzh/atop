@@ -290,4 +290,4 @@ Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for setup,
 testing expectations, and pull request guidelines.
 
 ## License
-[MIT](LICENSE) © mehfuzh
+[Apache-2.0](LICENSE) © mehfuzh
