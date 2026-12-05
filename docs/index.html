@@ -7,21 +7,23 @@
 <meta name="description" content="A btop-like terminal system monitor that watches your machine and your AI agents in one view. Live claude, opencode and docent sessions with zero configuration.">
 <style>
   :root {
-    /* Sepia: one warm hue, states encoded by intensity — the app's auto-mode
-       look on a sepia terminal. No magenta/cyan/green anywhere. */
-    --bg: #fdf6e3;
-    --panel: #f6eed9;
-    --panel-2: #efe5cc;
-    --border: #d9cdb2;
-    --text: #43371f;
-    --dim: #8a7d61;
-    --honey: #6b5a2e;
-    --ok: #6f6141;
-    --warn: #4a3d20;
-    --crit: #2e2510;
-    --claude: #5c4d28;
-    --docent: #7a6b48;
-    --opencode: #6f6141;
+    /* Dark sepia: one warm hue, states encoded by intensity — the app's
+       auto-mode look on a dark terminal. Brighter = hotter; no
+       magenta/cyan/green anywhere. */
+    color-scheme: dark;
+    --bg: #1c1712;
+    --panel: #241e16;
+    --panel-2: #2e261b;
+    --border: #4a3f2c;
+    --text: #e8ddc4;
+    --dim: #a2946f;
+    --honey: #d4b878;
+    --ok: #c9b98e;
+    --warn: #e3cd96;
+    --crit: #f5e7bd;
+    --claude: #dcc794;
+    --docent: #b3a37c;
+    --opencode: #c9b98e;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
@@ -43,7 +45,7 @@
 
   header.site {
     position: sticky; top: 0; z-index: 10;
-    background: rgba(253,246,227,.92); backdrop-filter: blur(6px);
+    background: rgba(28,23,18,.92); backdrop-filter: blur(6px);
     border-bottom: 1px solid var(--border);
   }
   header.site .wrap { display: flex; align-items: center; gap: 1.5rem; height: 56px; }
@@ -60,8 +62,12 @@
   .hero p.lede { font-size: 1.12rem; color: var(--dim); margin: 0 0 1.6rem; }
   .hero p.lede strong { color: var(--text); }
   footer .gh { display: inline-flex; align-items: center; }
-  footer .gh img { width: 20px; height: 20px; display: block; }
-  footer .gh:hover img { filter: brightness(.55); }
+  footer .gh .mark {
+    width: 20px; height: 20px; display: block; background: var(--dim);
+    -webkit-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZD0iTTggMGM0LjQyIDAgOCAzLjU4IDggOGE4LjAxMyA4LjAxMyAwIDAgMS01LjQ1IDcuNTljLS40LjA4LS41NS0uMTctLjU1LS4zOCAwLS4yNy4wMS0xLjEzLjAxLTIuMiAwLS43NS0uMjUtMS4yMy0uNTQtMS40OCAxLjc4LS4yIDMuNjUtLjg4IDMuNjUtMy45NSAwLS44OC0uMzEtMS41OS0uODItMi4xNS4wOC0uMi4zNi0xLjAyLS4wOC0yLjEyIDAgMC0uNjctLjIyLTIuMi44Mi0uNjQtLjE4LTEuMzItLjI3LTItLjI3LS42OCAwLTEuMzYuMDktMiAuMjctMS41My0xLjAzLTIuMi0uODItMi4yLS44Mi0uNDQgMS4xLS4xNiAxLjkyLS4wOCAyLjEyLS41MS41Ni0uODIgMS4yOC0uODIgMi4xNSAwIDMuMDYgMS44NiAzLjc1IDMuNjQgMy45NS0uMjMuMi0uNDQuNTUtLjUxIDEuMDctLjQ2LjIxLTEuNjEuNTUtMi4zMy0uNjYtLjE1LS4yNC0uNi0uODMtMS4yMy0uODItLjY3LjAxLS4yNy4zOC4wMS41My4zNC4xOS43My45LjgyIDEuMTMuMTYuNDUuNjggMS4zMSAyLjY5Ljk0IDAgLjY3LjAxIDEuMy4wMSAxLjQ5IDAgLjIxLS4xNS40NS0uNTUuMzhBNy45OTUgNy45OTUgMCAwIDEgMCA4YzAtNC40MiAzLjU4LTggOC04WiIvPjwvc3ZnPg==") center / contain no-repeat;
+    mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNiAxNiI+PHBhdGggZD0iTTggMGM0LjQyIDAgOCAzLjU4IDggOGE4LjAxMyA4LjAxMyAwIDAgMS01LjQ1IDcuNTljLS40LjA4LS41NS0uMTctLjU1LS4zOCAwLS4yNy4wMS0xLjEzLjAxLTIuMiAwLS43NS0uMjUtMS4yMy0uNTQtMS40OCAxLjc4LS4yIDMuNjUtLjg4IDMuNjUtMy45NSAwLS44OC0uMzEtMS41OS0uODItMi4xNS4wOC0uMi4zNi0xLjAyLS4wOC0yLjEyIDAgMC0uNjctLjIyLTIuMi44Mi0uNjQtLjE4LTEuMzItLjI3LTItLjI3LS42OCAwLTEuMzYuMDktMiAuMjctMS41My0xLjAzLTIuMi0uODItMi4yLS44Mi0uNDQgMS4xLS4xNiAxLjkyLS4wOCAyLjEyLS41MS41Ni0uODIgMS4yOC0uODIgMi4xNSAwIDMuMDYgMS44NiAzLjc1IDMuNjQgMy45NS0uMjMuMi0uNDQuNTUtLjUxIDEuMDctLjQ2LjIxLTEuNjEuNTUtMi4zMy0uNjYtLjE1LS4yNC0uNi0uODMtMS4yMy0uODItLjY3LjAxLS4yNy4zOC4wMS41My4zNC4xOS43My45LjgyIDEuMTMuMTYuNDUuNjggMS4zMSAyLjY5Ljk0IDAgLjY3LjAxIDEuMy4wMSAxLjQ5IDAgLjIxLS4xNS40NS0uNTUuMzhBNy45OTUgNy45OTUgMCAwIDEgMCA4YzAtNC40MiAzLjU4LTggOC04WiIvPjwvc3ZnPg==") center / contain no-repeat;
+  }
+  footer .gh:hover .mark { background: var(--honey); }
   .install {
     margin: 1.2rem 0 0; padding: .8rem 1rem;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
@@ -254,7 +260,7 @@
     </div>
     <figure class="shot">
       <img src="screenshot.png" alt="hivemon on a sepia terminal: tiled hexagon system monitor in warm monochrome, the Agents tile top-left">
-      <figcaption>hivemon on a fresh start, in its sepia auto-mode look — the same warm monochrome this page wears. The Agents tile prints the exact export snippet until a session starts.</figcaption>
+      <figcaption>hivemon on a fresh start, in its sepia auto-mode look on a light terminal — the same warm monochrome this page wears, dark. The Agents tile prints the exact export snippet until a session starts.</figcaption>
     </figure>
   </section>
 
@@ -292,8 +298,8 @@ claude</code></pre>
     </div>
     <p class="tabs-note">
       Tiles are movable: <code>Tab</code> selects, arrows swap with the neighbour. Two display modes —
-      <code>auto</code> (monochrome matched to your terminal's background — the sepia look of this page
-      and the screenshot above) and <code>color</code> (<code>hivemon --theme=color</code>, or press
+      <code>auto</code> (monochrome matched to your terminal's background — the warm look of this page
+      and the screenshot above, light or dark) and <code>color</code> (<code>hivemon --theme=color</code>, or press
       <code>t</code>). Your terminal's palette decides the look.
     </p>
   </section>
@@ -318,7 +324,7 @@ claude</code></pre>
   <div class="wrap">
     <span>⬢ hivemon — MIT © mehfuzh</span>
     <a class="gh" href="https://github.com/mehfuzh/hivemon" aria-label="hivemon on GitHub" title="GitHub">
-      <img src="github.svg" alt="" width="20" height="20">
+      <span class="mark" aria-hidden="true"></span>
     </a>
     <a href="https://github.com/mehfuzh/hivemon/releases">Releases</a>
     <a href="https://www.npmjs.com/package/hivemon">npm</a>
