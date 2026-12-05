@@ -9,17 +9,26 @@ interface Surface {
   palette: Record<number, string>;
 }
 
-/** Dark terminal (Tokyo Night-ish). */
+/**
+ * Dark terminal in the auto-mode monochrome look — warm cream text on a
+ * dark warm background, matching the page CSS. The TUI emits only black /
+ * white / gray ANSI slots in mono mode, so the "white" / "bright white"
+ * slots (37, 97) are what users actually see on screen; they map here to
+ * a warm cream (#e8ddc4) that reads as "white" but is slightly sepia-toned,
+ * closer to a typical dark terminal's default ink than the periwinkle of
+ * Tokyo Night. Hue slots (31-36, 91-96) are warmed too in case a colored
+ * code leaks through; mono themes don't use them.
+ */
 const DARK: Surface = {
-  bg: '#1a1b26',
-  fg: '#c0caf5',
-  title: '#565f89',
-  chrome: '#16161e',
+  bg: '#1c1712',
+  fg: '#e8ddc4',
+  title: '#a2946f',
+  chrome: '#16120c',
   palette: {
-    30: '#565f89', 31: '#f7768e', 32: '#9ece6a', 33: '#e0af68',
-    34: '#7aa2f7', 35: '#bb9af7', 36: '#7dcfff', 37: '#a9b1d6',
-    90: '#565f89', 91: '#f7768e', 92: '#9ece6a', 93: '#e0af68',
-    94: '#7aa2f7', 95: '#bb9af7', 96: '#7dcfff', 97: '#c0caf5',
+    30: '#7a6f4f', 31: '#c0a890', 32: '#c0a890', 33: '#c0a890',
+    34: '#c0a890', 35: '#c0a890', 36: '#c0a890', 37: '#c0b890',
+    90: '#7a6f4f', 91: '#7a6f4f', 92: '#7a6f4f', 93: '#7a6f4f',
+    94: '#7a6f4f', 95: '#7a6f4f', 96: '#7a6f4f', 97: '#e8ddc4',
   },
 };
 
