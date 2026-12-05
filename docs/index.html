@@ -81,14 +81,14 @@
   }
   .install .copy:hover { color: var(--honey); border-color: var(--honey); }
   .install-alt { color: var(--dim); font-size: .85rem; margin: .5rem 0 0; }
-  .bee {
-    color: var(--warn); font-size: .95rem; line-height: 1.3; margin: 0;
+  .banner {
+    color: var(--warn); font-size: .72rem; line-height: 1.25; margin: 0;
     background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
-    padding: 1.4rem 1.6rem; white-space: pre;
+    padding: 1.4rem 1.6rem; white-space: pre; overflow-x: auto;
   }
-  .bee .brand { color: var(--honey); font-weight: 700; }
-  .bee .dim { color: var(--dim); }
-  .bee .ok { color: var(--ok); }
+  .banner .brand { color: var(--honey); font-weight: 700; }
+  .banner .dim { color: var(--dim); }
+  .banner .ok { color: var(--ok); }
 
   section { padding: 2.6rem 0; border-top: 1px solid var(--border); }
   h2 { font-size: 1.6rem; margin: 0 0 .4rem; }
@@ -186,17 +186,12 @@
         </div>
         <p class="install-alt">or <code>npm install -g hivemon</code> · macOS &amp; Linux · then just run <code>hivemon</code></p>
       </div>
-      <pre class="bee"><span class="brand">HIVE</span>
-
-<span id="bee-art">    \     /
-     \   /
-    ( o o )
-   / \ ^ / \
-  /  |===|  \
-  \  |---|  /
-   \ |===| /
-     '---'
-       v</span>
+      <pre class="banner"><span class="brand">██╗  ██╗██╗██╗   ██╗███████╗███╗   ███╗ ██████╗ ███╗   ██╗
+██║  ██║██║██║   ██║██╔════╝████╗ ████║██╔═══██╗████╗  ██║
+███████║██║██║   ██║█████╗  ██╔████╔██║██║   ██║██╔██╗ ██║
+██╔══██║██║╚██╗ ██╔╝██╔══╝  ██║╚██╔╝██║██║   ██║██║╚██╗██║
+██║  ██║██║ ╚████╔╝ ███████╗██║ ╚═╝ ██║╚██████╔╝██║ ╚████║
+╚═╝  ╚═╝╚═╝  ╚═══╝  ╚══════╝╚═╝     ╚═╝ ╚═════╝ ╚═╝  ╚═══╝</span>
 <span class="dim">hive + monitor — machine and AI agents in one view</span>
 <span class="ok">collecting honey [....]</span></pre>
     </div>
@@ -349,44 +344,6 @@ function copyBrew(btn) {
     setTimeout(function () { btn.textContent = 'copy'; }, 1500);
   });
 }
-
-// Bounded ASCII frame loop for the hero bee (same frames as the CLI splash):
-// ~120ms per frame, 4 cycles (<2s), then rest. Off for reduced-motion users.
-(function () {
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  var art = document.getElementById('bee-art');
-  if (!art) return;
-  var rest = art.textContent;
-  var up = [
-    '    |     |    ',
-    '    |     |    ',
-    '    ( o o )    ',
-    '     \\ ^ /     ',
-    '     |===|     ',
-    '     |---|     ',
-    '     |===|     ',
-    "     '---'     ",
-    '       v       '
-  ].join('\n');
-  var down = [
-    '               ',
-    '               ',
-    '    ( o o )    ',
-    '     \\ ^ /     ',
-    '    \\|===|/    ',
-    '    /|---|\\    ',
-    '   / |===| \\   ',
-    "     '---'     ",
-    '       v       '
-  ].join('\n');
-  var cycle = [up, rest, down, rest];
-  var i = 0, total = cycle.length * 4;
-  var id = setInterval(function () {
-    art.textContent = cycle[i % cycle.length];
-    i++;
-    if (i >= total) { clearInterval(id); art.textContent = rest; }
-  }, 120);
-})();
 </script>
 
 </body>
