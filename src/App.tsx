@@ -10,6 +10,7 @@ import { NetTile } from './components/NetTile.js';
 import { DiskTile } from './components/DiskTile.js';
 import { ProcTile } from './components/ProcTile.js';
 import { AgentsTile } from './components/AgentsTile.js';
+import { Splash } from './components/Splash.js';
 import { useAgents } from './hooks/useAgents.js';
 import type { AgentSession } from './lib/agents.js';
 import { fmtUptime } from './lib/format.js';
@@ -188,6 +189,13 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
   const [procPid, setProcPid] = useState<number | null>(null);
   const [killTarget, setKillTarget] = useState<KillTarget | null>(null);
   const [procNotice, setProcNotice] = useState<string | null>(null);
+  /** startup splash: HiveMon banner + ASCII cat, dismissed after a beat or on any key */
+  const [splash, setSplash] = useState(true);
+
+  useEffect(() => {
+    const id = setTimeout(() => setSplash(false), 1200);
+    return () => clearTimeout(id);
+  }, []);
 
   // kill result lines fade after a few seconds
   useEffect(() => {
@@ -203,6 +211,8 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
     : COLOR_THEME;
 
   useInput((input, key) => {
+    // any key skips the startup splash
+    if (splash) setSplash(false);
     // ↑/↓ walk the filtered list by pid, so the pick survives re-sorts
     const moveCursor = (delta: number) => {
       const list = sample ? filterProcs(sample.procs, procFilter) : [];
@@ -269,6 +279,8 @@ export function App({ mode = 'auto', background = 'dark' }: AppProps) {
       : null;
     if (dir) setTiles((t) => moveTile(t, dir));
   });
+
+  if (splash) return <Splash theme={theme} />;
 
   if (columns < 80 || rows < 24) {
     return <Text color={resolveColor(theme, 'crit')}>hivemon needs a terminal of at least 80×24 (got {columns}×{rows})</Text>;
