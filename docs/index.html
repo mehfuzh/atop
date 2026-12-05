@@ -86,23 +86,44 @@
   .install-alt { color: var(--dim); font-size: .85rem; margin: .5rem 0 0; }
   .banner-wrap { container-type: inline-size; min-width: 0; width: 100%; }
   .term {
-    /* The Agents panel as a product shot: natural height, no window chrome. */
+    /* The Agents tile as a product shot: title bar, rows, key hints —
+       no terminal window chrome. */
     border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
     background: var(--panel); box-shadow: 0 14px 36px rgba(0,0,0,.35);
-    text-align: left;
+    text-align: left; font-family: var(--mono);
+  }
+  .term-title {
+    padding: .65rem 1.3rem; border-bottom: 1px solid var(--border);
+    color: var(--honey); font-weight: 700; font-size: min(2.2cqw, .8rem);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .term-agents {
     /* ~60 columns scaled with container units
        (0.6em/char × 60 chars ≈ 90cqw at 2.5cqw). */
     margin: 0; width: 100%; background: none; border: 0; border-radius: 0;
-    padding: 1.2rem 1.3rem; white-space: pre; overflow-x: auto;
-    font-size: min(2.5cqw, .85rem); line-height: 1.7; color: var(--text);
+    padding: .9rem 1.3rem; white-space: pre; overflow-x: auto;
+    font-size: min(2.5cqw, .85rem); line-height: 1.8; color: var(--text);
   }
   .term-agents .title { color: var(--honey); font-weight: 700; }
   .term-agents .dim { color: var(--dim); }
+  /* blocked sorts first in the real tile — give it a faint amber stripe */
+  .term-agents .row-blocked {
+    display: block; margin: 0 -1.3rem; padding: 0 1.3rem;
+    background: rgba(227,205,150,.08);
+  }
+  .term-agents .g-work { animation: pulse 2.4s ease-in-out infinite; }
   .term-agents .cursor { color: var(--ok); animation: blink 1.1s steps(1) infinite; }
+  .term-foot {
+    display: flex; gap: 1.1rem; padding: .55rem 1.3rem;
+    border-top: 1px solid var(--border);
+    color: var(--dim); font-size: min(2cqw, .72rem);
+  }
+  .term-foot b { color: var(--text); font-weight: 600; }
   @keyframes blink { 50% { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .term-agents .cursor { animation: none; } }
+  @keyframes pulse { 50% { opacity: .45; } }
+  @media (prefers-reduced-motion: reduce) {
+    .term-agents .cursor, .term-agents .g-work { animation: none; }
+  }
 
   section { padding: 2.6rem 0; border-top: 1px solid var(--border); }
   h2 { font-size: 1.6rem; margin: 0 0 .4rem; }
@@ -196,11 +217,12 @@
         <p class="install-alt">macOS &amp; Linux · or the install script below · then just run <code>hivemon</code></p>
       </div>
       <div class="banner-wrap">
-      <div class="term" role="img" aria-label="The Agents panel with three sessions: claude working, opencode blocked, docent idle">
-      <pre class="term-agents" aria-hidden="true"><span class="title">1·Agents · 3 sessions · 1 blocked · $2.46 · 2 commits · 1 PR</span>
-<span class="g-work">⬢</span> <span class="k-claude">claude</span>   a1b2c3  sonnet-4.5   working   128k tok  $1.84
-<span class="g-block">!</span> <span class="k-opencode">opencode</span> d4e5f6  gpt-5        blocked    42k tok  $0.62
+      <div class="term" role="img" aria-label="The Agents tile: three sessions, blocked first — opencode blocked, claude working, docent idle — with fleet totals in the title">
+      <div class="term-title">1·Agents · 3 sessions · 1 blocked · $2.46 · 2 commits · 1 PR</div>
+      <pre class="term-agents" aria-hidden="true"><span class="dim">  AGENT    SESSION MODEL        STATE       TOKENS  COST</span>
+<span class="row-blocked"><span class="g-block">!</span> <span class="k-opencode">opencode</span> d4e5f6  gpt-5        blocked    42k tok  $0.62</span><span class="g-work">⬢</span> <span class="k-claude">claude</span>   a1b2c3  sonnet-4.5   working   128k tok  $1.84
 <span class="g-idle">⬡</span> <span class="k-docent">docent</span>   f7a8b9  sonnet-4.5   idle        9k tok   <span class="dim">—</span><span class="cursor">▌</span></pre>
+      <div class="term-foot"><span><b>Tab</b> select</span><span><b>1–7</b> tiles</span><span><b>t</b> mode</span><span><b>q</b> quit</span></div>
       </div>
       </div>
     </div>
