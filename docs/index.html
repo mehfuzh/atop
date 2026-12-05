@@ -55,11 +55,13 @@
   nav a { color: var(--dim); }
   nav a:hover { color: var(--text); text-decoration: none; }
 
+  /* Centered composition: headline + install, product shot below — the
+     dominant devtool-landing pattern (evilmartians.com, 100-page study). */
   .hero { padding: 4rem 0 2.5rem; }
-  .hero-grid { display: grid; grid-template-columns: 1.2fr .8fr; gap: 2.5rem; align-items: center; }
-  .hero h1 { font-size: 2.6rem; line-height: 1.15; margin: 0 0 1rem; }
+  .hero-grid { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.5rem; }
+  .hero h1 { font-size: 2.6rem; line-height: 1.15; margin: 0 0 1rem; max-width: 44rem; }
   .hero h1 .accent { color: var(--honey); }
-  .hero p.lede { font-size: 1.12rem; color: var(--dim); margin: 0 0 1.6rem; }
+  .hero p.lede { font-size: 1.12rem; color: var(--dim); margin: 0 auto 1.6rem; max-width: 38rem; }
   .hero p.lede strong { color: var(--text); }
   footer .gh { display: inline-flex; align-items: center; }
   footer .gh .mark {
@@ -69,7 +71,7 @@
   }
   footer .gh:hover .mark { background: var(--honey); }
   .install {
-    margin: 1.2rem 0 0; padding: .8rem 1rem;
+    margin: 1.2rem auto 0; max-width: 30rem; padding: .8rem 1rem;
     background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
     font-family: var(--mono); font-size: .92rem;
     display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
@@ -83,19 +85,19 @@
   }
   .install .copy:hover { color: var(--honey); border-color: var(--honey); }
   .install-alt { color: var(--dim); font-size: .85rem; margin: .5rem 0 0; }
-  .banner-wrap { container-type: inline-size; min-width: 0; }
+  .banner-wrap { container-type: inline-size; min-width: 0; width: 100%; max-width: 780px; }
   .term {
-    /* Just the Agents panel — a 4:3 tile, no terminal window chrome. */
-    aspect-ratio: 4 / 3; display: flex; align-items: center;
+    /* The Agents panel as a product shot: natural height, no window chrome. */
     border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
     background: var(--panel); box-shadow: 0 14px 36px rgba(0,0,0,.35);
+    text-align: left;
   }
   .term-agents {
     /* ~60 columns scaled with container units
        (0.6em/char × 60 chars ≈ 90cqw at 2.5cqw). */
     margin: 0; width: 100%; background: none; border: 0; border-radius: 0;
-    padding: 1.2rem 1.3rem; white-space: pre; overflow-x: auto;
-    font-size: min(2.5cqw, .85rem); line-height: 1.7; color: var(--text);
+    padding: 1.4rem 1.6rem; white-space: pre; overflow-x: auto;
+    font-size: min(2.5cqw, .95rem); line-height: 1.8; color: var(--text);
   }
   .term-agents .title { color: var(--honey); font-weight: 700; }
   .term-agents .dim { color: var(--dim); }
@@ -154,7 +156,7 @@
   footer .wrap { display: flex; gap: 1.2rem; flex-wrap: wrap; }
 
   @media (max-width: 760px) {
-    .hero-grid { grid-template-columns: 1fr; }
+    .hero-grid { gap: 1.8rem; }
     .hero h1 { font-size: 2rem; }
     nav { display: none; }
   }
@@ -195,7 +197,7 @@
         <p class="install-alt">macOS &amp; Linux · or the install script below · then just run <code>hivemon</code></p>
       </div>
       <div class="banner-wrap">
-      <div class="term" role="img" aria-label="A 4:3 Agents panel with three sessions: claude working, opencode blocked, docent idle">
+      <div class="term" role="img" aria-label="The Agents panel with three sessions: claude working, opencode blocked, docent idle">
       <pre class="term-agents" aria-hidden="true"><span class="title">1·Agents · 3 sessions · 1 blocked · $2.46 · 2 commits · 1 PR</span>
 <span class="g-work">⬢</span> <span class="k-claude">claude</span>   a1b2c3  sonnet-4.5   working   128k tok  $1.84
 <span class="g-block">!</span> <span class="k-opencode">opencode</span> d4e5f6  gpt-5        blocked    42k tok  $0.62
