@@ -32,6 +32,35 @@
 }
 </script>
 <style>
+    /* Helix Mono — https://helixdb.github.io/helix-mono/ (SIL OFL 1.1) */
+    @font-face {
+      font-family: "Helix Mono";
+      src: url("https://cdn.jsdelivr.net/gh/HelixDB/helix-mono@1.0/fonts/woff2/HelixMono-Regular.woff2") format("woff2");
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Helix Mono";
+      src: url("https://cdn.jsdelivr.net/gh/HelixDB/helix-mono@1.0/fonts/woff2/HelixMono-Bold.woff2") format("woff2");
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Helix Mono";
+      src: url("https://cdn.jsdelivr.net/gh/HelixDB/helix-mono@1.0/fonts/woff2/HelixMono-Italic.woff2") format("woff2");
+      font-weight: 400;
+      font-style: italic;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Helix Mono";
+      src: url("https://cdn.jsdelivr.net/gh/HelixDB/helix-mono@1.0/fonts/woff2/HelixMono-BoldItalic.woff2") format("woff2");
+      font-weight: 700;
+      font-style: italic;
+      font-display: swap;
+    }
   :root {
     /* Dark sepia: one warm hue, states encoded by intensity — the app's
        auto-mode look on a dark terminal. Brighter = hotter; no
@@ -50,7 +79,7 @@
     --claude: #dcc794;
     --docent: #b3a37c;
     --opencode: #c9b98e;
-    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --mono: "Helix Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
