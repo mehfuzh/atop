@@ -188,7 +188,7 @@
       </div>
       <pre class="bee"><span class="brand">HIVE</span>
 
-    \     /
+<span id="bee-art">    \     /
      \   /
     ( o o )
    / \ ^ / \
@@ -196,7 +196,7 @@
   \  |---|  /
    \ |===| /
      '---'
-       v
+       v</span>
 <span class="dim">hive + monitor — machine and AI agents in one view</span>
 <span class="ok">collecting honey [....]</span></pre>
     </div>
@@ -349,6 +349,44 @@ function copyBrew(btn) {
     setTimeout(function () { btn.textContent = 'copy'; }, 1500);
   });
 }
+
+// Bounded ASCII frame loop for the hero bee (same frames as the CLI splash):
+// ~120ms per frame, 4 cycles (<2s), then rest. Off for reduced-motion users.
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var art = document.getElementById('bee-art');
+  if (!art) return;
+  var rest = art.textContent;
+  var up = [
+    '    |     |    ',
+    '    |     |    ',
+    '    ( o o )    ',
+    '     \\ ^ /     ',
+    '     |===|     ',
+    '     |---|     ',
+    '     |===|     ',
+    "     '---'     ",
+    '       v       '
+  ].join('\n');
+  var down = [
+    '               ',
+    '               ',
+    '    ( o o )    ',
+    '     \\ ^ /     ',
+    '    \\|===|/    ',
+    '    /|---|\\    ',
+    '   / |===| \\   ',
+    "     '---'     ",
+    '       v       '
+  ].join('\n');
+  var cycle = [up, rest, down, rest];
+  var i = 0, total = cycle.length * 4;
+  var id = setInterval(function () {
+    art.textContent = cycle[i % cycle.length];
+    i++;
+    if (i >= total) { clearInterval(id); art.textContent = rest; }
+  }, 120);
+})();
 </script>
 
 </body>
